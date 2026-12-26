@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ride Jerai</title>
-<meta name="claude:search" content="Ride the real 12 km road up Gunung Jerai in Kedah, Malaysia, on a Bluetooth smart trainer such as the Magene T200. The trainer follows the real gradient and your watts set the speed. Also has the driving modes of Lumba Jerai.">
+<meta name="claude:search" content="Ride 5 km of flat road and then the real 12 km climb up Gunung Jerai in Kedah, Malaysia, on a Bluetooth smart trainer such as the Magene T200. The trainer follows the real gradient and your watts set the speed. Also has the driving modes of Lumba Jerai.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0d1013">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,13 +14,13 @@
 <link rel="apple-touch-icon" href="icons/bezza-180.png">
 <link rel="icon" type="image/png" href="icons/bezza-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=4366a835">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","./js/atmos.js":"./js/atmos.js?v=4366a835","./js/audio.js":"./js/audio.js?v=4366a835","./js/bike.js":"./js/bike.js?v=4366a835","./js/car.js":"./js/car.js?v=4366a835","./js/drift.js":"./js/drift.js?v=4366a835","./js/driver.js":"./js/driver.js?v=4366a835","./js/engine.js":"./js/engine.js?v=4366a835","./js/flora.js":"./js/flora.js?v=4366a835","./js/fsd.js":"./js/fsd.js?v=4366a835","./js/full.js":"./js/full.js?v=4366a835","./js/fx.js":"./js/fx.js?v=4366a835","./js/i18n.js":"./js/i18n.js?v=4366a835","./js/main.js":"./js/main.js?v=4366a835","./js/map.js":"./js/map.js?v=4366a835","./js/names.js":"./js/names.js?v=4366a835","./js/physics.js":"./js/physics.js?v=4366a835","./js/radio.js":"./js/radio.js?v=4366a835","./js/ride.js":"./js/ride.js?v=4366a835","./js/roast.js":"./js/roast.js?v=4366a835","./js/shell.js":"./js/shell.js?v=4366a835","./js/trainer.js":"./js/trainer.js?v=4366a835","./js/ui.js":"./js/ui.js?v=4366a835","./js/util.js":"./js/util.js?v=4366a835","./js/world.js":"./js/world.js?v=4366a835"}}</script>
+<link rel="stylesheet" href="style.css?v=c73bc2ab">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","./js/atmos.js":"./js/atmos.js?v=c73bc2ab","./js/audio.js":"./js/audio.js?v=c73bc2ab","./js/bike.js":"./js/bike.js?v=c73bc2ab","./js/car.js":"./js/car.js?v=c73bc2ab","./js/drift.js":"./js/drift.js?v=c73bc2ab","./js/driver.js":"./js/driver.js?v=c73bc2ab","./js/engine.js":"./js/engine.js?v=c73bc2ab","./js/flora.js":"./js/flora.js?v=c73bc2ab","./js/fsd.js":"./js/fsd.js?v=c73bc2ab","./js/full.js":"./js/full.js?v=c73bc2ab","./js/fx.js":"./js/fx.js?v=c73bc2ab","./js/i18n.js":"./js/i18n.js?v=c73bc2ab","./js/main.js":"./js/main.js?v=c73bc2ab","./js/map.js":"./js/map.js?v=c73bc2ab","./js/names.js":"./js/names.js?v=c73bc2ab","./js/physics.js":"./js/physics.js?v=c73bc2ab","./js/radio.js":"./js/radio.js?v=c73bc2ab","./js/ride.js":"./js/ride.js?v=c73bc2ab","./js/rider.js":"./js/rider.js?v=c73bc2ab","./js/roast.js":"./js/roast.js?v=c73bc2ab","./js/sculpt.js":"./js/sculpt.js?v=c73bc2ab","./js/shell.js":"./js/shell.js?v=c73bc2ab","./js/trainer.js":"./js/trainer.js?v=c73bc2ab","./js/ui.js":"./js/ui.js?v=c73bc2ab","./js/util.js":"./js/util.js?v=c73bc2ab","./js/world.js":"./js/world.js?v=c73bc2ab"}}</script>
 </head>
 <body>
 <canvas id="view" aria-label="3D view of the road"></canvas>
 
-<div id="load"><div><h1>Ride Jerai</h1><p>12 km of real road, from Guar Chempedak at 21 m to the summit at 1,177 m.</p><div class="bar"><i id="lb"></i></div><p id="lt" data-nt role="status">Starting…</p></div></div>
+<div id="load"><div><h1>Ride Jerai</h1><p>5 km of flat road through Guar Chempedak, then 12 km up to the summit at 1,177 m.</p><div class="bar"><i id="lb"></i></div><p id="lt" data-nt role="status">Starting…</p></div></div>
 
 <section id="menu" hidden>
   <header><div id="lang" data-nt><button data-l="en" aria-label="English">EN</button><button data-l="ms" aria-label="Bahasa Melayu">BM</button></div><h1>Ride Jerai</h1><p id="now" data-nt></p></header>
@@ -47,6 +47,6 @@
 </div>
 
 <div id="modal" hidden><div class="box" role="dialog" aria-modal="true"></div></div>
-<script type="module" src="js/main.js?v=4366a835"></script>
+<script type="module" src="js/main.js?v=c73bc2ab"></script>
 </body>
 </html>

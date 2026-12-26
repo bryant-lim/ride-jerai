@@ -6,7 +6,7 @@ export class Ride {
   constructor(road) { this.road = road; this.o = {}; this.reset(); }
   reset() { this.crank = 0; this.roll = 0; this.kJ = 0; this.t = 0; this.w = 0; }
   // the speed that still lets the rider slow down for every bend ahead
-  limit(s, v) { let m = 99; const far = v * v / (2 * BRAKE) + 6; for (let d = 0; d <= far; d += 3) { const k = Math.abs(this.road.at(clamp(s + d, 0, this.road.len), this.o).k); m = Math.min(m, Math.sqrt(LEAN * g / Math.max(k, 1e-4) + 2 * BRAKE * d)); } return m; }
+  limit(s, v) { let m = 99; const far = v * v / (2 * BRAKE) + 6; for (let d = 0; d <= far; d += 3) { const k = Math.abs(this.road.at(clamp(s + d, this.road.s0, this.road.len), this.o).k); m = Math.min(m, Math.sqrt(LEAN * g / Math.max(k, 1e-4) + 2 * BRAKE * d)); } return m; }
   // r: { w: watts, rpm: cadence or null, kg: rider plus bike, stop: brake to a halt }
   step(dt, v, r) {
     const R = this.road, n = Math.max(1, Math.ceil(dt / .02)), h = dt / n, lim = this.limit(v.s, v.vx); let u = Math.max(0, v.vx), s = v.s; const gr = R.at(s, this.o).g, a = Math.atan(gr);
@@ -14,7 +14,7 @@ export class Ride {
       const push = r.stop ? 0 : r.w * DRIVE / Math.max(u, .4), hold = r.kg * g * (Math.sin(a) + CRR * Math.cos(a)) + .5 * RHO * CDA * u * u; let f = (push - hold) / r.kg; if (r.stop) f = Math.min(f, -2.5);
       u = Math.max(0, u + f * h); if (u > lim) u = Math.max(lim, u - (BRAKE + Math.max(0, f)) * h); s += u * h;
     }
-    s = clamp(s, 2, R.len - 3); v.ax = (u - v.vx) / dt; v.vx = u; v.s = s; v.d = damp(v.d, LANE, .8, dt); const p = R.at(s, this.o); v.x = p.x - p.tz * v.d; v.z = p.z + p.tx * v.d; v.yaw = Math.atan2(p.tx, p.tz); v.y = R.height(s, v.d);
+    s = clamp(s, R.s0 + 2, R.len - 3); v.ax = (u - v.vx) / dt; v.vx = u; v.s = s; v.d = damp(v.d, LANE, .8, dt); const p = R.at(s, this.o); v.x = p.x - p.tz * v.d; v.z = p.z + p.tx * v.d; v.yaw = Math.atan2(p.tx, p.tz); v.y = R.height(s, v.d);
     v.along = 1; v.gradF = p.g; v.gradL = 0; v.gp = Math.atan(p.g); v.pitch = -v.gp; v.steer = -p.k * 1; this.roll = damp(this.roll, Math.atan(u * u * p.k / g), 5, dt); v.roll = this.roll;
     // the first T200 sends no cadence: without one, turn the legs at a believable rate while there is power
     this.rpm = r.stop ? 0 : r.rpm ?? (r.w > 5 ? clamp(50 + r.w * .12, 55, 92) : 0); this.crank += this.rpm / 60 * 2 * Math.PI * dt; if (!r.stop) { this.kJ += r.w * dt / 1000; this.t += dt; } this.w = damp(this.w, r.w, 2.5, dt);

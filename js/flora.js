@@ -88,7 +88,7 @@ export class Flora {
     for (let a = 0; a < T; a += st) for (let b = 0; b < T; b += st) {
       const x = x0 + a + r() * st, z = z0 + b + r() * st, k = r(), y = this.ter.H(x, z, 0, o); if (o.e < 1.9 || y < 1.2) { continue; }
       const low = y < 26 + noise(x * .02, z * .02) * 12; if (low && k > (o.e < 60 ? .16 : .05)) continue; if (hit(x, z, 1.5)) continue;
-      if (!low && o.e < 46 && o.side && o.s > 1200) { const si = clamp(Math.round(o.s / 3), 0, this.road.n - 1), dn = this.road.drop[o.side < 0 ? 0 : 1][si]; if (dn < -2.5 && noise(o.s * .011, 7) > .63) { if (k > .12) continue; } }
+      if (!low && o.e < 46 && o.side && o.s > 1200) { const si = this.road.iAt(o.s), dn = this.road.drop[o.side < 0 ? 0 : 1][si]; if (dn < -2.5 && noise(o.s * .011, 7) > .63) { if (k > .12) continue; } }
       let sp, sc = .72 + r() * .55; const q = r();
       if (low) { sp = q < .5 ? 3 : q < .8 ? 2 : 1; sc *= .85; } else if (y > 1060) { sp = q < .8 ? 4 : 2; sc *= .8; } else if (y > 780) { sp = q < .45 ? 4 : q < .8 ? 2 : 1; sc *= .86; } else sp = o.e < 6 ? (q < .55 ? 2 : q < .8 ? 1 : q < .88 ? 3 : 0) : q < .34 ? 0 : q < .74 ? 1 : q < .93 ? 2 : 3;
       if ((sp === 0 || sp === 1) && o.e < 3.4) sp = 2; tr.push(sp, x, y - .15, z, sc, r() * 6.28, r());

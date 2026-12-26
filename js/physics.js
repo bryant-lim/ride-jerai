@@ -77,7 +77,7 @@ export class Vehicle {
       const nx = -Math.sign(pen) * rx, nz = -Math.sign(pen) * rz; this.x += nx * Math.abs(pen); this.z += nz * Math.abs(pen); this.d -= pen;
       this.impulse(nx, nz, ox, oz, .22, .32);
     }
-    const e = this.s < 2.5 ? 1 : this.s > this.road.len - 3 ? -1 : 0; if (e) { this.x += p.tx * e * .05; this.z += p.tz * e * .05; const vn = (this.vx * sn + this.vy * cs) * p.tx * e + (this.vx * cs - this.vy * sn) * p.tz * e; if (vn < 0) this.impulse(p.tx * e, p.tz * e, 0, 0, .1, .1); }
+    const e = this.s < this.road.s0 + 2.5 ? 1 : this.s > this.road.len - 3 ? -1 : 0; if (e) { this.x += p.tx * e * .05; this.z += p.tz * e * .05; const vn = (this.vx * sn + this.vy * cs) * p.tx * e + (this.vx * cs - this.vy * sn) * p.tz * e; if (vn < 0) this.impulse(p.tx * e, p.tz * e, 0, 0, .1, .1); }
   }
   impulse(nx, nz, ox, oz, rest, fr) {
     const sn = Math.sin(this.yaw), cs = Math.cos(this.yaw), m = SPEC.mass, I = SPEC.Iz; let wx = this.vx * sn + this.vy * cs, wz = this.vx * cs - this.vy * sn; const px = wx + this.r * oz, pz = wz - this.r * ox, vn = px * nx + pz * nz; if (vn >= 0) return;

@@ -1,6 +1,6 @@
 # Ride Jerai
 
-Ride the real 12 km road up Gunung Jerai, Kedah, on a Bluetooth smart trainer such as the Magene T200. English and Bahasa Melayu.
+Ride 5 km of flat road and then the real 12 km climb up Gunung Jerai, Kedah, on a Bluetooth smart trainer such as the Magene T200. English and Bahasa Melayu.
 
 Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), and its driving modes are still here.
 
@@ -15,6 +15,8 @@ Your watts, weight and the slope set the speed. The trainer gets the slope of th
 
 Without a trainer, hold W (or Go on a phone) to try a ride at 200 W. Test rides are not saved as best times.
 
+**Full ride** starts 5 km north of the climb. It follows the line of Federal Route 1 from OpenStreetMap, at 6 to 12 m above sea level until the last 500 m, which rise to the foot of the climb at 21 m. The heights are smoothed elevation data. The road surface, its two-lane width, the trees and the street lamps there are made up, not surveyed. **Full climb** starts at the foot of the mountain.
+
 ## Running it
 
 There is nothing to build. Start a static web server in this folder (`python3 -m http.server`) and open http://localhost:8000. Bluetooth works only on `localhost` or over HTTPS.
@@ -23,7 +25,9 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 
 - `js/trainer.js`: Bluetooth, using the Fitness Machine Service (FTMS)
 - `js/ride.js`: watts to speed
-- `js/bike.js`: the bike and rider
+- `js/bike.js`: the bike
+- `js/rider.js`: the rider, shaped by the tools in `js/sculpt.js`
+- `data/road.json`: the road. Distances count from the foot of the climb, so the flat part is negative.
 
 ## What needs the internet
 

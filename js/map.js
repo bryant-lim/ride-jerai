@@ -3,14 +3,14 @@ import { ZONES } from './world.js';
 import { t as tl } from './i18n.js';
 import { clamp } from './util.js';
 
-const CELL = 20, F = 'Figtree, system-ui, sans-serif', C = { false: { lo: [205, 217, 205], hi: [243, 243, 236], case: '#8d959d', road: '#ffffff', ink: '#171a20', halo: 'rgba(245,247,248,.92)', mute: '#5c5e62' }, true: { lo: [30, 40, 37], hi: [66, 74, 74], case: '#0c0f12', road: '#aeb7bf', ink: '#eef1f4', halo: 'rgba(17,20,23,.9)', mute: '#9aa3ac' } };
+const CELL = 30, F = 'Figtree, system-ui, sans-serif', C = { false: { lo: [205, 217, 205], hi: [243, 243, 236], case: '#8d959d', road: '#ffffff', ink: '#171a20', halo: 'rgba(245,247,248,.92)', mute: '#5c5e62' }, true: { lo: [30, 40, 37], hi: [66, 74, 74], case: '#0c0f12', road: '#aeb7bf', ink: '#eef1f4', halo: 'rgba(17,20,23,.9)', mute: '#9aa3ac' } };
 const BLUE = '#3e6ae1';
 
 export class RouteMap {
   constructor(road, ter) {
     this.road = road; this.ter = ter; this.img = {}; this.p = {}; const n = road.n; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const P = this.path = new Path2D();
     for (let i = 0; i < n; i++) { const x = road.X[i], z = road.Z[i]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); i ? P.lineTo(x, z) : P.moveTo(x, z); }
-    this.box = [x0, z0, x1, z1]; this.X0 = x0 - 3200; this.Z0 = z0 - 2000; this.w = Math.ceil((x1 - x0 + 6400) / CELL); this.h = Math.ceil((z1 - z0 + 4000) / CELL);
+    this.box = [x0, z0, x1, z1]; const m = Math.max(3200, (z1 - z0 + 4000) * .75 - (x1 - x0) / 2); this.X0 = x0 - m; this.Z0 = z0 - 2000; this.w = Math.ceil((x1 - x0 + 2 * m) / CELL); this.h = Math.ceil((z1 - z0 + 4000) / CELL);
   }
   relief(dark) {
     if (this.img[dark]) return this.img[dark]; const { w, h } = this;
@@ -26,7 +26,7 @@ export class RouteMap {
   base(g, dark, k, a, b, stage) { // in world metres; k = pixels per metre
     const c = C[dark]; g.imageSmoothingEnabled = true; g.drawImage(this.relief(dark), this.X0 - CELL / 2, this.Z0 - CELL / 2, this.w * CELL, this.h * CELL); g.lineJoin = g.lineCap = 'round'; const w = Math.max(8, 4.2 / k);
     g.strokeStyle = c.case; g.lineWidth = w + 3 / k; g.stroke(this.path); g.strokeStyle = c.road; g.lineWidth = w; g.stroke(this.path);
-    if (b > a && stage) { const R = this.road; g.beginPath(); for (let i = Math.ceil(a / R.step); i <= Math.min(R.n - 1, b / R.step); i++) g.lineTo(R.X[i], R.Z[i]); g.strokeStyle = BLUE; g.stroke(); }
+    if (b > a && stage) { const R = this.road; g.beginPath(); for (let i = Math.ceil((a - R.s0) / R.step); i <= Math.min(R.n - 1, (b - R.s0) / R.step); i++) g.lineTo(R.X[i], R.Z[i]); g.strokeStyle = BLUE; g.stroke(); }
   }
   // o: { v, dark, route:[a,b]|null, gates, cars, ghost }
   mini(cv, o) {
