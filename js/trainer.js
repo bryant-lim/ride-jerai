@@ -1,7 +1,8 @@
 // Smart trainer over Web Bluetooth, using the standard Fitness Machine Service (FTMS), which the Magene T200 speaks.
 // In: power, cadence and speed. Out: the gradient of the road, sent as "indoor bike simulation parameters".
 import { clamp } from './util.js';
-const FTMS = 0x1826, BIKE_DATA = 0x2ad2, CONTROL = 0x2ad9, CPS = 0x1818, CP_MEASURE = 0x2a63;
+import { CPS, CP_MEASURE, Crank, parsePower, enlist, taken, NO_BT, TAKEN } from './sensors.js';
+const FTMS = 0x1826, BIKE_DATA = 0x2ad2, CONTROL = 0x2ad9;
 const OP = { request: 0x00, start: 0x07, sim: 0x11, reply: 0x80 }, OK = 1, NO_CONTROL = 5;
 export const MAX_GRADE = 15, MIN_GRADE = -10; // per cent. 15 is the steepest slope the T200 can simulate
 const CRR = .005, CWA = .42; // rolling and air resistance the trainer is told to imitate
@@ -24,7 +25,7 @@ export function simBytes(grade) {
 
 export class Trainer {
   // st: off, linking, on, lost (dropped out, trying to get back). control: whether the trainer accepts gradients
-  constructor(onState) { this.onState = onState; this.st = 'off'; this.err = ''; this.name = ''; this.control = false; this.want = 0; this.clear(); }
+  constructor(onState) { this.onState = onState; this.st = 'off'; this.err = ''; this.name = ''; this.control = false; this.want = 0; this.clear(); enlist(this); }
   static get supported() { return !!navigator.bluetooth?.requestDevice; }
   clear() { this.w = 0; this.rpm = null; this.at = 0; this.sent = null; this.sentAt = 0; }
   // the trainer falls silent when the wheel stops: old numbers must not keep the rider moving
@@ -35,7 +36,8 @@ export class Trainer {
   async connect() { // must be called straight from a tap: browsers insist
     if (this.st !== 'off') return;
     let dev; try { dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [FTMS] }, { services: [CPS] }, { namePrefix: 'Magene' }, { namePrefix: 'MAGENE' }, { namePrefix: 'T200' }], optionalServices: [FTMS, CPS] }); }
-    catch (e) { return this.state('off', e.name === 'NotFoundError' ? '' : 'Bluetooth did not start. Check that it is on and that the browser may use it.'); }
+    catch (e) { return this.state('off', e.name === 'NotFoundError' ? '' : NO_BT); }
+    if (taken(dev, this)) return this.state('off', TAKEN);
     this.dev = dev; this.name = dev.name || 'Trainer'; this.quit = false; this.state('linking');
     dev.ongattserverdisconnected = () => this.dropped();
     try { await this.open(); } catch (e) { console.warn('trainer', e); this.disconnect(); this.state('off', 'The trainer did not answer. Close other apps that use it, spin the pedals and try again.'); }
@@ -46,8 +48,8 @@ export class Trainer {
     if (f) {
       await this.listen(await f.getCharacteristic(BIKE_DATA), d => { const o = parseBikeData(d); if (o.w != null) { this.w = o.w; this.at = performance.now(); } if (o.rpm != null) this.rpm = o.rpm; });
       try { const c = await f.getCharacteristic(CONTROL); await this.listen(c, d => { if (d.getUint8(0) === OP.reply) this.reply?.(d.getUint8(1), d.getUint8(2)); }); this.ctl = c; await this.take(); } catch (e) { console.warn('trainer control', e); }
-    } else { // a power meter: watts only
-      const p = await S.getPrimaryService(CPS); await this.listen(await p.getCharacteristic(CP_MEASURE), d => { this.w = d.getInt16(2, true); this.at = performance.now(); });
+    } else { // no trainer service, only a power meter's
+      const k = new Crank(), p = await S.getPrimaryService(CPS); await this.listen(await p.getCharacteristic(CP_MEASURE), d => { const o = parsePower(d); this.w = o.w; this.at = performance.now(); if (o.crank) { k.add(o.crank); this.rpm = k.at(); } });
     }
     if (this.quit || !this.dev.gatt.connected) throw new Error('disconnected'); clearInterval(this.iv); this.iv = setInterval(() => this.push(), 1000); this.state('on');
   }

@@ -10,8 +10,8 @@ Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving gam
 
 1. Open the page in Chrome or Edge on a computer, or Chrome on Android. Safari and Firefox have no Web Bluetooth.
 2. Close other apps that use the trainer (Zwift, OneLap, Magene Utility). Turn the pedals to wake it.
-3. Choose **Bike**, tap **Connect trainer** and pick the trainer. Do not pair it in the system's Bluetooth settings.
-4. **Connect heart rate** is optional. It works with straps and watches that send heart rate over Bluetooth. Browsers cannot receive ANT+. The riding panel always shows heart rate, with a dash until a strap is heard.
+3. Choose **Bike**, open the **Trainer** tab, tap **Connect** beside **Smart trainer** and pick it. Do not pair it in the system's Bluetooth settings.
+4. **Sensors** are optional: heart rate, cadence and a power meter, over Bluetooth. Browsers cannot receive ANT+. A cadence sensor or power meter replaces the trainer's own reading. If it drops out, the trainer's reading is used until it is back. A power meter also works without a trainer, but then nothing changes the resistance. The riding panel always shows heart rate, with a dash until a strap is heard.
 5. Set your weight, your bike's and the countdown (10, 5 or 3 seconds), then tap **Ride**. The trainer, heart rate and these settings are all in the **Trainer** tab.
 6. Press **Start** when you are ready. The countdown runs, then the clock starts.
 
@@ -32,7 +32,7 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 ## Where things are
 
 - `js/trainer.js`: Bluetooth, using the Fitness Machine Service (FTMS)
-- `js/hrm.js`: heart rate over Bluetooth
+- `js/sensors.js`: heart rate, cadence and power meters over Bluetooth
 - `js/ride.js`: watts to speed
 - `js/log.js`: the ride record and the FIT file
 - `js/bike.js`: the bike
