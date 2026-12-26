@@ -3,6 +3,7 @@ import * as THREE from 'three';
 export const mix = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; }; // soft union
 export const ball = (x, y, z, c, r) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2], l = Math.hypot(a, b, d), g = Math.hypot(a / r[0], b / r[1], d / r[2]); return g ? l * (l - 1) / g : -Math.min(...r); };
 export const limb = (x, y, z, a, b, ra, rb) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], t = Math.min(1, Math.max(0, ((x - a[0]) * ux + (y - a[1]) * uy + (z - a[2]) * uz) / (ux * ux + uy * uy + uz * uz))); return Math.hypot(x - a[0] - ux * t, y - a[1] - uy * t, z - a[2] - uz * t) - ra - (rb - ra) * t; };
+const kept = new Map(); export const once = (key, make) => { if (!kept.has(key)) kept.set(key, make()); return kept.get(key); }; // shapes and textures every rider shares: made once
 // f(x, y, z) < 0 is inside. lo, hi: the box to search. s: cell size in metres
 export function sculpt(f, lo, hi, s) {
   const nx = Math.ceil((hi[0] - lo[0]) / s) + 1, ny = Math.ceil((hi[1] - lo[1]) / s) + 1, nz = Math.ceil((hi[2] - lo[2]) / s) + 1, F = new Float32Array(nx * ny * nz), id = new Int32Array(nx * ny * nz).fill(-1), P = [], N = [], I = [], at = (i, j, k) => i + nx * (j + ny * k);

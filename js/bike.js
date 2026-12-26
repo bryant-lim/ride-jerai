@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvas } from './util.js';
-import { sculpt, ball, limb, mix } from './sculpt.js';
-import { Rider, HOOD } from './rider.js';
+import { sculpt, once, ball, limb, mix } from './sculpt.js';
+import { Rider, HOOD, half } from './rider.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), R = .335, BB = V(0, .28, -.07), CR = .17, AX = [-.48, .52];
 export const LAMP = [0, .862, .505]; // where the light leaves the front lamp
 const span = (m, a, b) => { const d = b.clone().sub(a), l = d.length(); m.position.copy(a).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(UP, d.divideScalar(l)); m.scale.y = l; return m; };
@@ -25,7 +25,8 @@ const plate = (r1, r0, holes, t) => { const s = new THREE.Shape().absarc(0, 0, r
 // fixed parts of one material become one mesh, so the phone draws a handful of things and not two hundred
 const bake = to => { const by = new Map(); to.updateMatrix(); for (const m of [...to.children]) if (m.isMesh && !m.userData.free) { m.updateMatrix(); const q = m.geometry.index ? m.geometry : m.geometry.clone().setIndex([...Array(m.geometry.attributes.position.count).keys()]), g = q.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && !(k === 'uv' && m.material.map)) g.deleteAttribute(k); g.applyMatrix4(m.matrix); by.set(m.material, [...by.get(m.material) || [], g]); to.remove(m); } for (const [m, l] of by) { const e = new THREE.Mesh(mergeGeometries(l), m); e.castShadow = true; e.receiveShadow = !!m.map; to.add(e); } };
 export class Bike {
-  constructor(fine = true) {
+  constructor(fine = true, far = false) { // far: another rider's bike
+    this.far = far;
     const g = this.group = new THREE.Group(); g.rotation.order = 'YXZ'; const mat = (color, roughness = .6, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness }), M = this.M = { frame: mat(0xffffff, .24, .05), black: mat(0x15171a, .7), carbon: mat(0x17191c, .34, .15), rim: mat(0x4a4e54, .34, .6), alloy: mat(0xb4b9be, .34, .8), chain: mat(0xc6cace, .38, .7), lamp: mat(0xe8edf2, .2), tail: mat(0x8a1015, .3) }; M.lamp.emissive.set(0xfff4e2); M.tail.emissive.set(0xff1a12); M.frame.map = new THREE.CanvasTexture(livery('#fff')); M.frame.map.colorSpace = THREE.SRGBColorSpace; M.frame.map.anisotropy = 8;
     const add = (geo, m, to = g) => { const e = new THREE.Mesh(geo, m); e.castShadow = true; to.add(e); return e; }, rod = (r0, r1, m, to) => add(new THREE.CylinderGeometry(r1, r0, 1, 18), m, to), tube = (a, b, r, m = M.frame, r2 = r, to = g) => span(rod(r, r2, m, to), a, b), pipe = (pts, r, m, n = 28) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p))), n, r, 12), m);
     const rim = [[R - .066, -.0075], [R - .08, 0], [R - .066, .0075], [R - .045, .0125], [R - .024, .0125], [R - .018, .0115], [R - .018, -.0115], [R - .024, -.0125], [R - .045, -.0125], [R - .066, -.0075]].map(([r, x]) => new THREE.Vector2(r, x));
@@ -35,12 +36,12 @@ export class Bike {
       if (!i) for (let k = 0; k < 11; k++) add(new THREE.CylinderGeometry(.06 - k * .0039, .06 - k * .0039, .0019, 30).rotateZ(Math.PI / 2), M.chain, w).position.x = -.021 - k * .0028; bake(w); return w; });
     // an aero race frame: every tube a deep, narrow blade, low-set stays, disc fork
     const blade = (a, b, w, d, m = M.carbon, w2 = w, d2 = d, to = g) => { const e = add(new THREE.CylinderGeometry(1, 1, 1, 26), m, to), p = e.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + .5, z = p.getZ(i); p.setX(i, p.getX(i) * (w + (w2 - w) * t) * (z < 0 ? 1 : 1 - .25 * z * z)); p.setZ(i, z * (d + (d2 - d) * t)); } e.geometry.computeVertexNormals(); return span(e, a, b); };
-    const k = fine ? .0062 : .0085, head = V(0, .842, .354); for (const [f, lo, hi] of [[main, [-.045, .24, -.27], [.045, .87, .44]], [stays, [-.075, .25, -.51], [.075, .7, -.06]], [fork, [-.075, .3, .34], [.075, .73, .55]]]) add(paintable(sculpt(f, lo, hi, k)), M.frame); blade(V(0, .765, -.222), V(0, .935, -.272), .0115, .022, M.carbon);
+    const k = fine ? .0062 : .0085, head = V(0, .842, .354); for (const [f, lo, hi] of [[main, [-.045, .24, -.27], [.045, .87, .44]], [stays, [-.075, .25, -.51], [.075, .7, -.06]], [fork, [-.075, .3, .34], [.075, .73, .55]]]) add(once(f.name + k, () => paintable(sculpt(f, lo, hi, k))), M.frame); blade(V(0, .765, -.222), V(0, .935, -.272), .0115, .022, M.carbon);
     for (const s of [1, -1]) { const c = add(new THREE.CylinderGeometry(.007, .007, .008, 14).rotateZ(Math.PI / 2), M.black); c.position.set(s * .064, R, AX[1]); const e = c.clone(); e.position.z = AX[0]; g.add(e); }
     blade(V(.047, .432, .458), V(.047, .385, .47), .012, .014, M.black); blade(V(.046, .352, -.402), V(.046, .375, -.435), .012, .015, M.black); // brake calipers
     blade(V(-.034, .388, -.106), V(-.036, .432, -.124), .012, .013, M.black); blade(V(-.045, .38, -.08), V(-.045, .37, -.135), .003, .008, M.alloy); // front derailleur
     blade(V(-.058, .318, -.487), V(-.062, .262, -.472), .008, .012, M.black); blade(V(-.062, .268, -.478), V(-.056, .25, -.43), .012, .016, M.black); for (const o of [-.007, .007]) blade(V(-.05 + o, .245, -.44), V(-.05 + o, .153, -.412), .0016, .013, M.carbon); for (const [y, z] of [[.238, -.438], [.157, -.413]]) add(new THREE.CylinderGeometry(.0175, .0175, .005, 20).rotateZ(Math.PI / 2), M.black).position.set(-.05, y, z); // rear derailleur and its two wheels
-    const sd = add(sculpt(saddle, [-.1, .91, -.39], [.1, .99, -.06], .007), M.black); sd.position.y = -.012; tube(V(.02, .925, -.33), V(.02, .925, -.17), .0035, M.alloy); tube(V(-.02, .925, -.33), V(-.02, .925, -.17), .0035, M.alloy);
+    const sd = add(once('saddle', () => sculpt(saddle, [-.1, .91, -.39], [.1, .99, -.06], .007)), M.black); sd.position.y = -.012; tube(V(.02, .925, -.33), V(.02, .925, -.17), .0035, M.alloy); tube(V(-.02, .925, -.33), V(-.02, .925, -.17), .0035, M.alloy);
     // cockpit: stem, drop bar, hoods and brake levers
     blade(head, V(0, .882, .343), .0185, .027, M.carbon); blade(V(0, .872, .335), V(0, .897, .45), .019, .0125, M.carbon, .024, .011); const x = HOOD[0], bar = [[0, .895, .448], [.09, .896, .448], [.165, .9, .447]]; for (const s of [1, -1]) { const m = p => [p[0] * s, p[1], p[2]]; pipe(bar.map(m), .0125, M.carbon, 14); pipe([[.12, .897, .448], [.18, .902, .449], [x, .908, .475], [x + .002, .9, .525], [x + .006, .86, .55], [x + .01, .81, .53], [x + .012, .785, .48], [x + .012, .782, .42]].map(m), .0152, M.black, 44); pipe([[x, .915, .478], [x, .935, .5], [x, .955, .54], [x, .985, .565]].map(m), .0165, M.black, 16); const c = add(new THREE.SphereGeometry(.017, 14, 10), M.black); c.position.set(s * x, .987, .565); pipe([[x, .95, .56], [x + .004, .915, .585], [x + .01, .85, .583], [x + .014, .805, .572]].map(m), .0055, M.alloy, 18); }
     // lights: one lamp under the middle of the bar, one red light on the seat post
@@ -49,10 +50,10 @@ export class Bike {
     this.pedals = [1, -1].map(s => { blade(V(s * .066, 0, 0), V(s * .078, -CR * s, 0), .0075, .0165, M.carbon, .0065, .0125, cr); { const c = add(new THREE.CylinderGeometry(.0125, .0125, .014, 18).rotateZ(Math.PI / 2), M.carbon, cr); c.position.set(s * .078, -CR * s, 0); } const p = add(new THREE.BoxGeometry(.075, .012, .06), M.black); p.userData.free = 1; return p; }); bake(cr);
     for (const [a, b] of [[[-.046, BB.y + .0985, BB.z], [-.036, R + .043, AX[0] + .004]], [[-.046, BB.y - .0985, BB.z - .004], [-.05, .14, -.413]], [[-.05, .157, -.431], [-.05, .238, -.42]], [[-.05, .238, -.456], [-.036, R - .02, AX[0] + .038]]]) blade(V(...a), V(...b), .0028, .0042, M.chain); // chain
     bake(g);
-    this.rider = new Rider(fine); g.add(this.rider.group); this.pose(0, 0);
+    this.rider = new Rider(fine, far); g.add(this.rider.group); this.pose(0, 0);
   }
   mats() { return [...Object.values(this.M), ...Object.values(this.rider.M)]; }
-  colour(c, name) { if (c !== this.paint) { this.paint = c; this.M.frame.map.image = livery(c); this.M.frame.map.needsUpdate = true; } this.rider.colour(c, name); }
+  colour(c, name) { if (c !== this.paint) { this.paint = c; this.M.frame.map.dispose(); this.M.frame.map.image = this.far ? half(livery(c)) : livery(c); this.M.frame.map.needsUpdate = true; } this.rider.colour(c, name); }
   first(on) { this.rider.head.visible = !on; } // the rider's own head is not in the rider's view
   lights(on) { this.M.lamp.emissiveIntensity = on ? 9 : 0; this.M.tail.emissiveIntensity = on ? 3.2 : .05; }
   pose(crank, dist, o) { // o: see Rider.pose. Returns the bike's lean

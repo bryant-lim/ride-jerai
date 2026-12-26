@@ -25,6 +25,19 @@ Without a trainer, hold W (or Go on a phone) to try a ride at 200 W. Test rides 
 
 **Full ride** starts 5 km north of the climb. It follows the line of Federal Route 1 from OpenStreetMap, at 6 to 12 m above sea level until the last 500 m, which rise to the foot of the climb at 21 m. The heights are smoothed elevation data. The road surface, its two-lane width, the trees and the street lamps there are made up, not surveyed. **Full climb** starts at the foot of the mountain.
 
+## Riding with friends
+
+Open the **Multiplayer** tab, create a room and send the code or the invite link. Up to 6 riders, each on their own trainer. The host picks the stage, the time and the weather, brings everyone to the start line and presses **Start**; one clock then runs for all. In **Free roam**, friends can join at any time.
+
+- Nothing in a room can end your ride. If the host leaves, or your connection stays down for 5 minutes, you ride on alone and still get your time, ride file and Strava upload.
+- A group ride does not pause. If your trainer drops out you roll to a stop while the others ride on.
+- Riders pass through each other, and there is no drafting.
+- Browsers connect straight to each other (WebRTC). The host's browser is the hub, so its page must stay open and in front. PeerJS's free public server introduces the browsers to each other; no ride data goes through it. To use your own server, change `OPT` in `js/net.js`.
+- Some networks, mostly mobile data, refuse direct connections. The PeerJS library then tries PeerJS's shared relay servers, which come with no guarantee.
+- Friends see your nickname, colour, watts and cadence, and their devices can see your internet address. Your weight and heart rate are not sent.
+- Each browser reports its own time and watts, so rooms are for friends, not for prizes.
+- To test locally, run a PeerServer on port 9777 and open the game from `localhost` with `?peer=9777`.
+
 ## Running it
 
 There is nothing to build. Start a static web server in this folder (`python3 -m http.server`) and open http://localhost:8000. Bluetooth works only on `localhost` or over HTTPS.
@@ -34,6 +47,8 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 - `js/trainer.js`: Bluetooth, using the Fitness Machine Service (FTMS)
 - `js/sensors.js`: heart rate, cadence and power meters over Bluetooth
 - `js/ride.js`: watts to speed
+- `js/net.js`: rooms
+- `js/riders.js`: the other riders in a room
 - `js/log.js`: the ride record and the FIT file
 - `js/bike.js`: the bike
 - `js/rider.js`: the rider, shaped by the tools in `js/sculpt.js`
@@ -43,6 +58,7 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 
 - three.js from cdn.jsdelivr.net and the Figtree font from Google Fonts
 - Live weather from api.open-meteo.com. Without it the game uses the forecast saved in `data/weather.json`, then typical weather for the month.
+- Rooms: `0.peerjs.com` for introductions, plus Google's STUN server and PeerJS's relays. Only used after someone creates or joins a room.
 - Radio Klasik from RTM's public stream. The address is in `js/radio.js`.
 
 ## Automatic upload to Strava
