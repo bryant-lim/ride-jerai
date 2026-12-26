@@ -11,8 +11,11 @@ Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving gam
 1. Open the page in Chrome or Edge on a computer, or Chrome on Android. Safari and Firefox have no Web Bluetooth.
 2. Close other apps that use the trainer (Zwift, OneLap, Magene Utility). Turn the pedals to wake it.
 3. Choose **Bike**, tap **Connect trainer** and pick the trainer. Do not pair it in the system's Bluetooth settings.
-4. **Connect heart rate** is optional. It works with straps and watches that send heart rate over Bluetooth. Browsers cannot receive ANT+.
-5. Set your weight and your bike's, then tap **Ride**.
+4. **Connect heart rate** is optional. It works with straps and watches that send heart rate over Bluetooth. Browsers cannot receive ANT+. The riding panel always shows heart rate, with a dash until a strap is heard.
+5. Set your weight, your bike's and the countdown (10, 5 or 3 seconds), then tap **Ride**. The trainer, heart rate and these settings are all in the **Trainer** tab.
+6. Press **Start** when you are ready. The countdown runs, then the clock starts.
+
+The rider waits with one foot down, gets on when you push off, and stands on the pedals when you sprint, surge or grind up a steep ramp at low cadence. That is only for show.
 
 Your watts, weight and the slope set the speed. The trainer gets the slope of the road once a second, from -10% to 15%, which is the most a T200 can simulate. About 560 m of the road is steeper. **Slope you feel** softens the resistance without changing the speed on screen.
 
@@ -61,7 +64,7 @@ The game works without this. To turn it on, set up the small server in `worker/`
    ```bash
    npx wrangler secret put STRAVA_CLIENT_SECRET
    ```
-3. Reload the game. **Connect with Strava** appears in the menu, under heart rate.
+3. Reload the game. **Connect with Strava** appears in the **Trainer** tab, under heart rate.
 
 Never put the client secret in a file in this repository.
 

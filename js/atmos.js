@@ -46,14 +46,14 @@ for (const k of ['basic', 'lambert', 'phong', 'standard', 'toon', 'matcap', 'poi
   if (THREE.ShaderLib[k]) Object.assign(THREE.ShaderLib[k].uniforms, { atmA: G.atmA, sunT: G.sunT, cloudC: G.cloudC, sunD: G.sunD, lampW: G.lampW });
 
 // ---- Lamps -----------------------------------------------------------
-// Every spot light is a pair of headlamps and every point light a street lantern. Intensities are in
+// Every spot light is the bike's single front lamp and every point light a street lantern. Intensities are in
 // candela x .03 (so 1 lux of lamp light = .03 scene units) and fall off with 1/d^2, dimmed by the haze.
-//  - Dipped beam: UN R112 shape for left-hand traffic. Flat cut-off 0.57 deg below the lamp axis,
-//    rising 15 deg on the kerb side, hot spot just under the cut-off, very little stray light above it.
-//  - Main beam: a narrow round lobe on the axis, on top of the dipped beam.
+//  - Its beam: one oval hot spot 3.4 deg below the axis (the road some 15 m ahead), a softer spill round
+//    it that reaches the road beside the wheel, and very little light above the horizon.
+//  - On dark, clear nights a narrow lobe reaches further up the road.
 //  - Asphalt sends grazing light back to the driver far better than a matt surface (measured
 //    luminance coefficients of dry roads), and loses that when wet. lampW.x tilts the light to match.
-// A headlamp's roll and main-beam level travel in the light's unused 'decay' field.
+// The lamp's roll and its far-lobe level travel in the light's unused 'decay' field.
 C.lights_pars_begin = C.lights_pars_begin.replace(/void getPointLightInfo\([\s\S]*?\n\t\}/, `float lampAir( float d ) {
     #ifdef USE_FOG
       float cy=cameraPosition.y; return exp(-d*(atmA.x+atmA.y*smoothstep(atmA.z-40.,atmA.z+60.,cy)*smoothstep(atmA.w+40.,atmA.w-60.,cy)));
@@ -67,16 +67,14 @@ C.lights_pars_begin = C.lights_pars_begin.replace(/void getPointLightInfo\([\s\S
     light.visible=light.color.r>0.;
   }`).replace(/void getSpotLightInfo\([\s\S]*?\n\t\}/, `uniform vec2 lampW;
   float beamAt( vec3 w, vec3 F, vec3 R, vec3 U, float high ) {
-    float f=dot(w,F), r=dot(w,R), u=dot(w,U); if(f<.05) return 0.; float h=atan(r,f)*57.3, v=atan(u,length(vec2(f,r)))*57.3;
-    float vc=-.57+clamp(-h*.268,0.,1.7), dv=vc-v, k=smoothstep(-.12,.22,dv), e=max(dv,0.);
-    float low=k*(.80*exp(-e/1.7-(h+1.5)*(h+1.5)/50.)+.26*exp(-e/4.2-h*h/450.)+.085*exp(-e/12.-h*h/1200.))+.006*exp(-h*h/800.-max(v,0.)/10.);
-    float hi=2.3*exp(-h*h/60.-v*v/11.)+.22*exp(-h*h/500.-v*v/50.); return low+hi*high;
+    float f=dot(w,F), r=dot(w,R), u=dot(w,U); if(f<.05) return 0.; float h=atan(r,f)*57.3, v=atan(u,length(vec2(f,r)))*57.3, d=v+3.4, k=smoothstep(3.,-1.5,v);
+    return k*(.78*exp(-h*h/34.-d*d/9.)+.30*exp(-h*h/150.-d*d/46.)+.085*exp(-h*h/700.-(v+9.)*(v+9.)/170.))+.004*exp(-h*h/800.-v*v/200.)+high*.55*exp(-h*h/22.-(v+1.3)*(v+1.3)/3.);
   }
   void getSpotLightInfo( const in SpotLight spotLight, const in vec3 geometryPosition, out IncidentLight light ) {
     vec3 l=spotLight.position-geometryPosition; float d2=max(dot(l,l),.05), d=sqrt(d2); light.direction=l/d; light.color=vec3(0.); light.visible=false;
     if(spotLight.color.r>0.&&d<260.&&dot(light.direction,spotLight.direction)>.05){
       float hi=floor(spotLight.decay*.1+.5), a=spotLight.decay-hi*10.; vec3 F=-spotLight.direction, R0=normalize(cross(F,viewMatrix[1].xyz)), U0=cross(R0,F), R=R0*cos(a)-U0*sin(a), U=U0*cos(a)+R0*sin(a);
-      float b=beamAt(normalize(R*.55-l),F,R,U,hi)+beamAt(normalize(-R*.55-l),F,R,U,hi);
+      float b=beamAt(-light.direction,F,R,U,hi);
       light.color=spotLight.color*b/d2*lampAir(d); light.visible=b>0.; }
   }`);
 C.lights_fragment_begin = C.lights_fragment_begin.replace('getSpotLightInfo( spotLight, geometryPosition, directLight );', 'getSpotLightInfo( spotLight, geometryPosition, directLight ); { float nl_=dot(directLight.direction,geometryNormal); directLight.direction=normalize(directLight.direction+geometryNormal*lampW.x*smoothstep(0.,.02,nl_)*(1.-nl_)); }');

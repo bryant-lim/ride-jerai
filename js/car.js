@@ -75,8 +75,8 @@ function mats() {
 }
 // Both headlamps of one car: the beam shader offsets the two lamps from this point.
 
-export const LAMP_Y = .77, LAMP = 660; // about 22,000 cd per lamp at the hot spot
-export const lampPair = () => { const l = new THREE.SpotLight(0xfff1dc, 0, 0, .86, .3, 0); l.position.set(0, LAMP_Y, 2.12); l.target.position.set(0, LAMP_Y, 12.12); return l; };
+export const LAMP_Y = .862, LAMP_Z = .515, LAMP = 300; // the bike's lamp, under the middle of the bar: about 10,000 cd at the hot spot, a strong road light
+export const lampPair = () => { const l = new THREE.SpotLight(0xfff1dc, 0, 0, .86, .3, 0); l.position.set(0, LAMP_Y, LAMP_Z); l.target.position.set(0, LAMP_Y, LAMP_Z + 10); return l; };
 export const aimLamps = (l, m, on, high) => { l.intensity = on ? LAMP : 0; if (!on) return; const e = m.elements, F = _f.set(e[8], e[9], e[10]).normalize(), R = _r.set(-F.z, 0, F.x).normalize(), U = _u.crossVectors(R, F); l.decay = Math.atan2(e[4] * R.x + e[5] * R.y + e[6] * R.z, e[4] * U.x + e[5] * U.y + e[6] * U.z) + (high ? 10 : 0); if (l.castShadow) l.shadow.needsUpdate = true; };
 const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3();
 export class Bezza {
