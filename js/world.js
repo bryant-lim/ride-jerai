@@ -18,7 +18,7 @@ const PLAZA = [ // s, half length, extra width left (-), right (+)
 export const LIFT = .02;
 export class Road {
   constructor(d) {
-    this.step = d.step; this.n = d.n; this.X = i16(d.x, 8); this.Z = i16(d.z, 8); this.Y = i16(d.y, 20); this.len = (d.n - 1) * d.step; this.buildings = d.b; this.s0 = 0;
+    this.step = d.step; this.n = d.n; this.X = i16(d.x, 8); this.Z = i16(d.z, 8); this.Y = i16(d.y, 20); this.len = (d.n - 1) * d.step; this.buildings = d.b; this.s0 = 0; this.lat0 = d.lat0; this.lon0 = d.lon0;
     // the flat approach along Federal Route 1. Distances still count from the foot of the mountain, so here they are negative, down to s0
     if (d.pre) { const p = d.pre, join = (a, k, o, b) => { const A = i16(a, k), R = new Float32Array(A.length + b.length); for (let i = 0; i < A.length; i++) R[i] = A[i] + o; R.set(b, A.length); return R; }; this.X = join(p.x, 8, p.ox, this.X); this.Z = join(p.z, 8, p.oz, this.Z); this.Y = join(p.y, 20, 0, this.Y); this.n += p.n; this.s0 = -p.n * d.step; this.buildings = d.b.concat(p.b); }
     const n = this.n, sm = (A, w) => { const B = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let j = -w; j <= w; j++) { const k = clamp(i + j, 0, n - 1), q = w + 1 - Math.abs(j); s += A[k] * q; c += q; } B[i] = s / c; } return B; };
