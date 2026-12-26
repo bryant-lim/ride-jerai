@@ -1,0 +1,73 @@
+// Smart trainer over Web Bluetooth, using the standard Fitness Machine Service (FTMS), which the Magene T200 speaks.
+// In: power, cadence and speed. Out: the gradient of the road, sent as "indoor bike simulation parameters".
+import { clamp } from './util.js';
+const FTMS = 0x1826, BIKE_DATA = 0x2ad2, CONTROL = 0x2ad9, CPS = 0x1818, CP_MEASURE = 0x2a63;
+const OP = { request: 0x00, start: 0x07, sim: 0x11, reply: 0x80 }, OK = 1, NO_CONTROL = 5;
+export const MAX_GRADE = 15, MIN_GRADE = -10; // per cent. 15 is the steepest slope the T200 can simulate
+const CRR = .005, CWA = .42; // rolling and air resistance the trainer is told to imitate
+
+export function parseBikeData(d) { // each flag bit adds a field; bit 0 is the odd one out: speed is there when it is 0
+  const f = d.getUint16(0, true), o = {}; let i = 2;
+  if (!(f & 1)) { o.kmh = d.getUint16(i, true) / 100; i += 2; }
+  if (f & 2) i += 2;
+  if (f & 4) { o.rpm = d.getUint16(i, true) / 2; i += 2; }
+  if (f & 8) i += 2;
+  if (f & 16) i += 3;
+  if (f & 32) i += 2;
+  if (f & 64) { o.w = d.getInt16(i, true); i += 2; }
+  return o;
+}
+export function simBytes(grade) {
+  const b = new DataView(new ArrayBuffer(7)); b.setUint8(0, OP.sim); b.setInt16(1, 0, true); // no wind
+  b.setInt16(3, Math.round(clamp(grade, MIN_GRADE, MAX_GRADE) * 100), true); b.setUint8(5, Math.round(CRR * 1e4)); b.setUint8(6, Math.round(CWA * 100)); return b.buffer;
+}
+
+export class Trainer {
+  // st: off, linking, on, lost (dropped out, trying to get back). control: whether the trainer accepts gradients
+  constructor(onState) { this.onState = onState; this.st = 'off'; this.err = ''; this.name = ''; this.control = false; this.want = 0; this.clear(); }
+  static get supported() { return !!navigator.bluetooth?.requestDevice; }
+  clear() { this.w = 0; this.rpm = null; this.at = 0; this.sent = null; this.sentAt = 0; }
+  // the trainer falls silent when the wheel stops: old numbers must not keep the rider moving
+  get fresh() { return this.st === 'on' && performance.now() - this.at < 3000; }
+  get power() { return this.fresh ? Math.max(0, this.w) : 0; }
+  get cadence() { return this.fresh ? this.rpm : null; }
+  state(st, err = '') { this.st = st; this.err = err; this.onState(st); }
+  async connect() { // must be called straight from a tap: browsers insist
+    if (this.st !== 'off') return;
+    let dev; try { dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [FTMS] }, { services: [CPS] }, { namePrefix: 'Magene' }, { namePrefix: 'MAGENE' }, { namePrefix: 'T200' }], optionalServices: [FTMS, CPS] }); }
+    catch (e) { return this.state('off', e.name === 'NotFoundError' ? '' : 'Bluetooth did not start. Check that it is on and that the browser may use it.'); }
+    this.dev = dev; this.name = dev.name || 'Trainer'; this.quit = false; this.state('linking');
+    dev.ongattserverdisconnected = () => this.dropped();
+    try { await this.open(); } catch (e) { console.warn('trainer', e); this.disconnect(); this.state('off', 'The trainer did not answer. Close other apps that use it, spin the pedals and try again.'); }
+  }
+  async open() {
+    const S = await this.dev.gatt.connect(); this.clear(); this.ctl = null; this.control = false; this.q = Promise.resolve();
+    let f = null; try { f = await S.getPrimaryService(FTMS); } catch { }
+    if (f) {
+      await this.listen(await f.getCharacteristic(BIKE_DATA), d => { const o = parseBikeData(d); if (o.w != null) { this.w = o.w; this.at = performance.now(); } if (o.rpm != null) this.rpm = o.rpm; });
+      try { const c = await f.getCharacteristic(CONTROL); await this.listen(c, d => { if (d.getUint8(0) === OP.reply) this.reply?.(d.getUint8(1), d.getUint8(2)); }); this.ctl = c; await this.take(); } catch (e) { console.warn('trainer control', e); }
+    } else { // a power meter: watts only
+      const p = await S.getPrimaryService(CPS); await this.listen(await p.getCharacteristic(CP_MEASURE), d => { this.w = d.getInt16(2, true); this.at = performance.now(); });
+    }
+    if (this.quit || !this.dev.gatt.connected) throw new Error('disconnected'); clearInterval(this.iv); this.iv = setInterval(() => this.push(), 1000); this.state('on');
+  }
+  async listen(c, f) { c.oncharacteristicvaluechanged = e => f(e.target.value); await c.startNotifications(); }
+  async take() { this.control = await this.send([OP.request]) === OK; if (this.control) await this.send([OP.start]); }
+  // one command at a time: the trainer answers each before it takes the next. Resolves to its result code, or 0 for no answer
+  send(bytes) {
+    const b = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : Uint8Array.from(bytes), c = this.ctl;
+    return this.q = this.q.then(() => new Promise(done => {
+      const end = r => { clearTimeout(t); this.reply = null; done(r); }, t = setTimeout(() => end(0), 2500); this.reply = (op, r) => { if (op === b[0]) end(r); };
+      (c.writeValueWithResponse ? c.writeValueWithResponse(b) : c.writeValue(b)).catch(() => end(0));
+    }));
+  }
+  async push() { // once a second: send the gradient when it has changed, and now and then anyway
+    if (this.st !== 'on' || !this.ctl || this.busy) return; const g = Math.round(clamp(this.want, MIN_GRADE, MAX_GRADE) * 10) / 10, now = performance.now(); if (g === this.sent && now - this.sentAt < 10000) return;
+    this.busy = true; try { const r = await this.send(simBytes(g)), was = this.control; if (r === OK) { this.sent = g; this.sentAt = now; } else if (r === NO_CONTROL) await this.take(); this.control = r === OK || r === NO_CONTROL && this.control; if (was !== this.control) this.onState(this.st); } finally { this.busy = false; }
+  }
+  async dropped() {
+    if (this.quit || this.st !== 'on') return; clearInterval(this.iv); this.reply?.(-1, 0); this.state('lost');
+    while (!this.quit && this.st === 'lost') { try { await this.open(); } catch { await new Promise(r => setTimeout(r, 2000)); } }
+  }
+  disconnect() { this.quit = true; clearInterval(this.iv); this.control = false; try { this.dev?.gatt.disconnect(); } catch { } this.clear(); this.state('off'); }
+}
