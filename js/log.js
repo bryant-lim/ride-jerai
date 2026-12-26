@@ -10,7 +10,8 @@ export const rides = () => { try { return JSON.parse(localStorage.getItem(LIST))
 const setRides = l => localStorage.setItem(LIST, JSON.stringify(l));
 export const rideRows = id => { try { return un64(localStorage.getItem(DATA + id)); } catch { return null; } };
 export function dropRide(id) { try { setRides(rides().filter(r => r.id !== id)); localStorage.removeItem(DATA + id); } catch { } }
-export function markSaved(id) { try { setRides(rides().map(r => r.id === id ? { ...r, saved: true } : r)); } catch { } }
+export function noteRide(id, o) { try { setRides(rides().map(r => r.id === id ? { ...r, ...o } : r)); } catch { } }
+export const markSaved = id => noteRide(id, { saved: true });
 
 export class RideLog {
   constructor(stage) { this.stage = stage; this.a = []; this.at = 0; this.W = this.H = 0; this.done = false; this.failed = false; this.kept = 0; }
@@ -25,7 +26,7 @@ export class RideLog {
   finish(v) { this.done = true; if (this.a.length) this.a[this.a.length - COLS + 1] = v.s; this.save(); }
   save() { // false if the browser had no room
     if (this.n < SHORTEST) return false; const a = this.a, id = String(this.at); let w = 0, m = 0, far = 0; for (let k = 0; k < a.length; k += COLS) { w += a[k + 3]; if (k) { m += span(a[k] - a[k - COLS]); far += Math.abs(a[k + 1] - a[k + 1 - COLS]); } }
-    const old = rides(), me = { id, stage: this.stage, t: m, m: Math.round(far), w: Math.round(w / this.n), done: this.done, saved: old.find(r => r.id === id)?.saved }; const l = [me, ...old.filter(r => r.id !== id)], gone = [];
+    const old = rides(), me = { ...old.find(r => r.id === id), id, stage: this.stage, t: m, m: Math.round(far), w: Math.round(w / this.n), done: this.done }; const l = [me, ...old.filter(r => r.id !== id)], gone = [];
     const drop = k => { gone.push(l[k].id); l.splice(k, 1); }, free = () => { for (const g of gone.splice(0)) localStorage.removeItem(DATA + g); }, data = b64(new Float32Array(a));
     while (l.length > KEEP) { const k = l.findLastIndex(r => r.saved); drop(k < 1 ? l.length - 1 : k); } // rides already saved as a file go first
     try {
@@ -70,4 +71,4 @@ export function fitFile(a, at, road, lat0, lon0) {
   say('lap', ...all, 9, 1, CYCLING, VIRTUAL); say('session', ...all, 8, 1, CYCLING, VIRTUAL, 0, 1); say('activity', end, run, 1, 0, 26, 1, end - new Date(at * 1000).getTimezoneOffset() * 60);
   const f = new Uint8Array(14 + out.length + 2), d = new DataView(f.buffer); f[0] = 14; f[1] = 0x20; d.setUint16(2, 2100, true); d.setUint32(4, out.length, true); f.set([46, 70, 73, 84], 8); d.setUint16(12, crc(f.subarray(0, 12)), true); f.set(out, 14); d.setUint16(14 + out.length, crc(f.subarray(0, 14 + out.length)), true); return f;
 }
-export const rideName = r => { const d = new Date(r.id * 1000), z = n => String(n).padStart(2, '0'); return `ride-jerai-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.fit`; };
+export const rideName = r => { const d = new Date(r.id * 1000), z = n => String(n).padStart(2, '0'); return `kayuh-jerai-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.fit`; };

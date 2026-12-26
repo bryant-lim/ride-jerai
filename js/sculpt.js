@@ -22,11 +22,11 @@ export function sculpt(f, lo, hi, s) {
 export class Sweep {
   constructor(rows, seg = 22) {
     this.n = rows; this.m = seg; const g = this.geo = new THREE.BufferGeometry(), I = []; this.P = new Float32Array(rows * seg * 3); this.N = new Float32Array(rows * seg * 3); g.setAttribute('position', new THREE.BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(this.N, 3));
-    for (let i = 0; i < rows - 1; i++) for (let j = 0; j < seg; j++) { const a = i * seg + j, b = i * seg + (j + 1) % seg; I.push(a, a + seg, b, b, a + seg, b + seg); } g.setIndex(I); this.cs = Array.from({ length: seg }, (_, j) => [Math.cos(j / seg * 2 * Math.PI), Math.sin(j / seg * 2 * Math.PI)]);
+    for (let i = 0; i < rows - 1; i++) for (let j = 0; j < seg; j++) { const a = i * seg + j, b = i * seg + (j + 1) % seg; I.push(a, b, a + seg, b, b + seg, a + seg); } g.setIndex(I); this.cs = Array.from({ length: seg }, (_, j) => [Math.cos(j / seg * 2 * Math.PI), Math.sin(j / seg * 2 * Math.PI)]);
   }
-  set(row) {
-    const { n, m, P, N } = this; for (let i = 0; i < n; i++) { const r = row(i / (n - 1)); for (let j = 0; j < m; j++) { const [c, s] = this.cs[j], o = (i * m + j) * 3; P[o] = r[0] + c * r[5]; P[o + 1] = r[1] + s * r[6] * r[3]; P[o + 2] = r[2] + s * r[6] * r[4]; } }
-    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = (i * m + (j + 1) % m) * 3, b = (i * m + (j + m - 1) % m) * 3, c = (Math.min(n - 1, i + 1) * m + j) * 3, d = (Math.max(0, i - 1) * m + j) * 3, ux = P[a] - P[b], uy = P[a + 1] - P[b + 1], uz = P[a + 2] - P[b + 2], vx = P[c] - P[d], vy = P[c + 1] - P[d + 1], vz = P[c + 2] - P[d + 2]; let x = vy * uz - vz * uy, y = vz * ux - vx * uz, z = vx * uy - vy * ux; const l = Math.hypot(x, y, z) || 1, o = (i * m + j) * 3; N[o] = x / l; N[o + 1] = y / l; N[o + 2] = z / l; }
+  set(row, swell) { // swell(t, c, s): extra metres outward at that point; c runs along x, s forward
+    const { n, m, P, N } = this; for (let i = 0; i < n; i++) { const r = row(i / (n - 1)); for (let j = 0; j < m; j++) { const [c, s] = this.cs[j], o = (i * m + j) * 3, e = swell ? swell(i / (n - 1), c, s) : 0, D = s * (r[6] + e); P[o] = r[0] + c * (r[5] + e); P[o + 1] = r[1] + D * r[3]; P[o + 2] = r[2] + D * r[4]; } }
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = (i * m + (j + 1) % m) * 3, b = (i * m + (j + m - 1) % m) * 3, c = (Math.min(n - 1, i + 1) * m + j) * 3, d = (Math.max(0, i - 1) * m + j) * 3, ux = P[a] - P[b], uy = P[a + 1] - P[b + 1], uz = P[a + 2] - P[b + 2], vx = P[c] - P[d], vy = P[c + 1] - P[d + 1], vz = P[c + 2] - P[d + 2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = Math.hypot(x, y, z) || 1, o = (i * m + j) * 3; N[o] = x / l; N[o + 1] = y / l; N[o + 2] = z / l; }
     this.geo.attributes.position.needsUpdate = this.geo.attributes.normal.needsUpdate = true; return this;
   }
 }

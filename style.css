@@ -97,3 +97,5 @@ a.btn{display:grid;place-items:center;min-height:48px;border-radius:12px;backgro
 @media(max-width:640px) and (orientation:portrait){#ride{top:calc(70px + env(safe-area-inset-top))}.riding #hud #map{top:calc(262px + env(safe-area-inset-top))}.riding #prog{top:calc(376px + env(safe-area-inset-top))}}
 .rd{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;margin-top:8px}.rd b,.rd small{display:block}.rd b{font-size:15px}.rd small{font-size:13px;color:var(--mute)}.rd button{min-height:44px;padding:6px 12px;font-size:14px}
 .riding.roam #dock [data-a=turn]{display:grid!important}#ride [hidden]{display:none}
+
+.rd .sv{grid-column:1/-1}.sv a{color:#ff8a57;font-weight:600}.sv button{margin-left:6px}.wide.sv1{background:#d63f00;color:#fff}

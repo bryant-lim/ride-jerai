@@ -5,7 +5,6 @@ import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeom
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { clamp, lerp, smooth, tex, canvas, rng } from './util.js';
 import { G } from './atmos.js';
-import { Shell } from './shell.js';
 import { Driver } from './driver.js';
 export const FA = 1.30, RA = -1.155, WR = .292, TRACK = .705;
 const curve = pts => z => { if (z >= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (z >= pts[i][0]) { const a = pts[i - 1], b = pts[i], p = pts[i - 2] || a, q = pts[i + 1] || b, h = a[0] - b[0], t = (a[0] - z) / h, m = (p[1] - b[1]) / ((p[0] - b[0]) || 1) * -h, n = (a[1] - q[1]) / ((a[0] - q[0]) || 1) * -h, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * a[1] + (t3 - 2 * t2 + t) * m + (3 * t2 - 2 * t3) * b[1] + (t3 - t2) * n; } return pts[pts.length - 1][1]; };
@@ -59,7 +58,7 @@ const mirBezel = () => mirPut(mirLoft([[0, .001], [.0015, -.002], [.007, -.002],
 const mirGlass = side => new THREE.ShapeGeometry(new THREE.Shape(mirO(.0075).map(([x, y]) => new THREE.Vector2(-side * x, y)))); // set 5 mm inside the surround
 const tube = (pts, r, s = 20) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), s, r, 6);
 
-export const PAINTS = [['Ivory White', '#eef0ee', .05], ['Glittering Silver', '#aeb4b9', .75], ['Granite Grey', '#4b5157', .7], ['Garnet Red', '#8e1019', .45], ['Ocean Blue', '#123f7c', .55], ['Jungle Green', '#1c4a34', .5], ['Padi Gold', '#b98a2f', .7], ['Lemongrass', '#b9c93a', .2], ['Midnight Black', '#0b0d10', .4], ['Sunset Orange', '#d4511b', .3]];
+export const PAINTS = [['Pearl White', '#f3f2f6', .05], ['Glittering Silver', '#aeb4b9', .75], ['Granite Grey', '#4b5157', .7], ['Garnet Red', '#8e1019', .45], ['Ocean Blue', '#123f7c', .55], ['Jungle Green', '#1c4a34', .5], ['Padi Gold', '#b98a2f', .7], ['Lemongrass', '#b9c93a', .2], ['Midnight Black', '#0b0d10', .4], ['Sunset Orange', '#d4511b', .3]];
 export function plateTex(t) { return tex(512, 128, (c, w, h) => { c.fillStyle = '#0a0a0b'; c.beginPath(); c.roundRect(2, 2, w - 4, h - 4, 14); c.fill(); c.fillStyle = '#f4f4f4'; c.font = '700 96px "Arial Narrow", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, w / 2, h / 2 + 6, w - 40); }); }
 let shared;
 function mats() {
@@ -82,7 +81,7 @@ export const aimLamps = (l, m, on, high) => { l.intensity = on ? LAMP : 0; if (!
 const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3();
 export class Bezza {
   constructor(o = {}) {
-    const hero = !!o.hero, _l = mats().liner.side = THREE.FrontSide, kind = o.kind || 'sedan', B = this.B = new Body(kind), M = this.M = { ...mats() }, g = this.group = new THREE.Group(), body = this.body = new THREE.Group(); g.add(body); this.hero = hero; this.kind = kind; const skin = this.skin = o.shell ? new THREE.Group() : body; if (o.shell) { this.addShell(o.shell, hero); if (!hero) { this.plates = this.shellPlates; this.wheels = this.makeWheels(); this.setPlate(o.plate || 'JERAI 1'); this.addShadow(); return; } body.add(skin); }
+    const hero = !!o.hero, _l = mats().liner.side = THREE.FrontSide, kind = o.kind || 'sedan', B = this.B = new Body(kind), M = this.M = { ...mats() }, g = this.group = new THREE.Group(), body = this.body = new THREE.Group(); g.add(body); this.hero = hero; this.kind = kind; const skin = this.skin = o.shell ? new THREE.Group() : body; if (o.shell) { if (!hero) { this.plates = this.shellPlates; this.wheels = this.makeWheels(); this.setPlate(o.plate || 'JERAI 1'); this.addShadow(); return; } body.add(skin); }
     this.paint = new THREE.MeshPhysicalMaterial({ color: 0x8e1019, metalness: .45, roughness: .38, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.15 });
     const lit = (c, i = 0) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: i, roughness: .3 }); this.head = lit(0xfff4e0); this.drl = lit(0xffffff, 1.5); this.tail = lit(0xff1010, .2); this.brake = lit(0xff1414); this.ind = [lit(0xff8a10), lit(0xff8a10)]; this.rev = lit(0xffffff); this.rev.color.set(0x8d9296);
     const Q = new Map(), Q2 = new Map(); let cur = Q; const put = (m, ...gs) => { const l = cur.get(m) || cur.set(m, []).get(m); for (const x of gs.flat()) l.push(x); }, P = this.paint, nz = hero ? 1 : .5, T = B.T, Lh = B.Lh, rear = a => Lh - a;
@@ -139,11 +138,6 @@ export class Bezza {
     { const t = shared.ao ||= tex(128, 256, (c, w, h) => { const im = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = Math.abs(x / w * 2 - 1), v = Math.abs(y / h * 2 - 1), a = smooth(1, .62, u) * smooth(1, .80, v); im.data[(y * w + x) * 4 + 3] = a * 205; } c.putImageData(im, 0, 0); }); const e = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 4.75).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 })); e.position.y = .022; e.renderOrder = 1; g.add(e); this.ao = e; }
   }
   // The scanned-shape body: seen from every outside camera. The driver's seat uses the modelled cabin and its pillars.
-  addShell(geo, hero) {
-    const s = this.shell = new Shell(geo, { solid: !hero }); this.body.add(s.group); if (!hero) this.paint = s.paint;
-    const am = shared.arch ||= new THREE.MeshStandardMaterial({ color: 0x08090a, roughness: .95, side: THREE.DoubleSide }), ag = shared.archG ||= mergeGeometries([FA, RA].flatMap(z => [1, -1].flatMap(x => [new THREE.CylinderGeometry(.352, .352, .34, 24, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).rotateY(Math.PI / 2).translate(x * .575, .295, z), new THREE.CircleGeometry(.352, 24, 0, Math.PI).rotateY(Math.PI / 2).translate(x * .405, .295, z)].map(q => q.toNonIndexed())))); s.group.add(new THREE.Mesh(ag, am));
-    this.shellPlates = [0, 1].map(i => { const e = new THREE.Mesh(new THREE.PlaneGeometry(.535, .134), new THREE.MeshStandardMaterial({ roughness: .4 })); e.position.set(0, i ? .873 : .522, i ? -1.992 : 2.079); if (i) e.rotation.set(-.28, Math.PI, 0, 'YXZ'); s.group.add(e); return e; });
-  }
   outside(on) { if (!this.shell || this._out === on) return; this._out = on; this.shell.group.visible = on; this.skin.visible = !on; this.drv?.seat(!on); }
   makeWheels() {
     const M = this.M, tyre = new THREE.LatheGeometry([[.178, -.082], [.205, -.090], [.262, -.088], [.284, -.076], [.291, -.055], [.292, 0], [.291, .055], [.284, .076], [.262, .088], [.205, .090], [.178, .082]].map(p => new THREE.Vector2(...p)), 40).rotateZ(Math.PI / 2), rim = new THREE.LatheGeometry([[.182, -.084], [.186, -.07], [.166, -.05], [.160, .04], [.170, .066], [.188, .080], [.190, .086], [.183, .086]].map(p => new THREE.Vector2(...p)), 36).rotateZ(-Math.PI / 2), sp = [];

@@ -1,4 +1,4 @@
-# Ride Jerai
+# Kayuh Jerai
 
 Ride 5 km of flat road and then the real 12 km climb up Gunung Jerai, Kedah, on a Bluetooth smart trainer such as the Magene T200. English and Bahasa Melayu.
 
@@ -42,11 +42,33 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 - Live weather from api.open-meteo.com. Without it the game uses the forecast saved in `data/weather.json`, then typical weather for the month.
 - Radio Klasik from RTM's public stream. The address is in `js/radio.js`.
 
+## Automatic upload to Strava
+
+The game works without this. To turn it on, set up the small server in `worker/` once. It keeps the app's secret out of the public page and stores nothing itself.
+
+1. **Strava:** create an app at [strava.com/settings/api](https://www.strava.com/settings/api). Set *Authorization Callback Domain* to `kayuh-jerai.aidaya.my`. Strava asks for a paid subscription to use its API, and a new app may only let its owner connect at first.
+2. **Cloudflare:** `kayuh-jerai.aidaya.my` must be proxied (orange cloud). Then, in the `worker` folder:
+
+   ```bash
+   npx wrangler login
+   ```
+   ```bash
+   npx wrangler deploy
+   ```
+   ```bash
+   npx wrangler secret put STRAVA_CLIENT_ID
+   ```
+   ```bash
+   npx wrangler secret put STRAVA_CLIENT_SECRET
+   ```
+3. Reload the game. **Connect with Strava** appears in the menu, under heart rate.
+
+Never put the client secret in a file in this repository.
+
 ## Credits
 
-- Car body, from Lumba Jerai and not shown here: ["Bezza Perodua Sedan"](https://sketchfab.com/3d-models/bezza-perodua-sedan-fa38fcdd8b9f488588e96d4347bb99ac) by sofeaaas27, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modified: wheels cut out, surface smoothed and simplified, colours, glass and lamps added.
 - Road and buildings: © OpenStreetMap contributors, via Overture Maps
 - Elevation: Mapzen terrain tiles (SRTM)
 - Weather: Open-Meteo
 
-Unofficial fan project, not affiliated with Perodua, Tesla or RTM.
+Unofficial fan project, not affiliated with Magene, Strava or RTM.

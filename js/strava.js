@@ -1,0 +1,24 @@
+// Sends finished rides to Strava through the small server in worker/. Without that server the game simply has no Strava button.
+import { rides, noteRide } from './log.js';
+const wait = ms => new Promise(r => setTimeout(r, ms)), HOLD = 3 * 60e3; // how long to ask whether Strava has read a ride
+export class Strava {
+  constructor(o) { this.o = o; this.st = 'none'; this.name = ''; this.note = ''; this.now = new Map(); addEventListener('online', () => this.sweep()); }
+  async ask(path, o) { const r = await fetch('/strava/' + path, { cache: 'no-store', credentials: 'same-origin', ...o }), b = (r.headers.get('Content-Type') || '').includes('json') ? await r.json() : null; if (r.status === 401 && b) { this.st = 'off'; this.note = 'again'; } return { ok: r.ok && !!b, status: r.status, b: b || {} }; }
+  async init() {
+    const q = new URLSearchParams(location.search), back = q.get('strava'); if (back) { q.delete('strava'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '') + location.hash); if (back !== 'ok') this.note = ['denied', 'scope', 'limit'].includes(back) ? back : 'error'; }
+    try { const r = await this.ask('me'); if (r.ok && r.b.ready) { this.st = r.b.on ? 'on' : 'off'; this.name = r.b.name; } } catch { } this.o.change(); this.sweep();
+  }
+  connect() { location.href = '/strava/login'; }
+  async disconnect() { try { const r = await this.ask('logout', { method: 'POST' }); if (r.ok) { this.st = 'off'; this.name = this.note = ''; } } catch { } this.o.change(); }
+  state(r) { return r.sent != null ? 'sent' : this.now.get(r.id) || ''; }
+  queue(id) { noteRide(id, { q: 1 }); return this.send(id); }
+  sweep() { if (this.st === 'on') for (const r of rides()) if (r.q && r.sent == null) this.send(r.id); } // rides that could not go before
+  async send(id) {
+    if (this.st !== 'on' || this.now.get(id) === 'sending') return; const ride = rides().find(r => r.id === id); if (!ride || ride.sent != null) return; const say = s => { this.now.set(id, s); this.o.change(); }; say('sending');
+    try {
+      let up = ride.up, b; if (!up) { const f = this.o.file(ride); if (!f) return say('refused'); const r = await this.ask('upload?' + new URLSearchParams({ ride: id, name: f.name }), { method: 'POST', body: f.bytes }); if (!r.ok) return say(r.b.error === 'limit' ? 'limit' : r.status === 400 ? 'refused' : 'later'); b = r.b; if (b.id && !b.error) noteRide(id, { up: up = b.id }); }
+      for (const t0 = Date.now(); !b?.activity && !b?.error;) { if (Date.now() - t0 > HOLD) return say('later'); await wait(b ? 2500 : 0); const r = await this.ask('upload/' + up); if (!r.ok) return say('later'); b = r.b; }
+      if (b.activity) { this.now.delete(id); noteRide(id, { sent: b.activity, q: 0, saved: true }); this.o.change(); } else { noteRide(id, { up: undefined, q: 0 }); say('refused'); }
+    } catch (e) { console.warn('strava', e); say('later'); }
+  }
+}
