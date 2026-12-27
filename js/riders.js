@@ -35,7 +35,7 @@ export class Riders {
       c.s = clamp(s + c.err, R.s0 + 1, R.len - 1); c.crank = a + c.turn; c.d = damp(c.d, p[2], 3, dt); c.dir = D; c.w = damp(c.w, c.away ? 0 : p[6], 3, dt); c.gone = p[7] > 0 ? c.gone + c.u * dt : 0; R.at(c.s, o); const far = Math.abs(c.s - v.s);
       B.visible = far < SEEN; if (!B.visible) continue; const near = far < FINE; if (near !== c.near) { c.near = near; for (const e of c.small) e.visible = near; }
       B.position.set(o.x - o.tz * c.d, R.height(c.s, c.d), o.z + o.tx * c.d); c.roll = damp(c.roll, Math.atan(c.u * c.u * o.k * D / G), 5, dt); c.push = damp(c.push, p[5] > 5 && !c.away ? clamp(.35 + c.w / 260, .35, 1.5) * smooth(5, 40, p[5]) : 0, 3, dt);
-      if (near || (c.skip = !c.skip)) c.lean = c.b.pose(c.crank, c.s * D, { m: p[7], out: p[8], load: c.push, t: t + c.id * 1.7, gone: c.gone, look: clamp(-o.k * D * 4, -.3, .3) }); B.rotation.set(Math.atan(-o.g * D), Math.atan2(o.tx * D, o.tz * D), c.roll - (c.lean || 0)); if (c.lit !== (p[9] & F.light)) c.b.lights(!!(c.lit = p[9] & F.light));
+      if (near || (c.skip = !c.skip)) c.lean = c.b.pose(c.crank, c.s * D, { m: p[7], out: p[8], load: c.push, t: t + c.id * 1.7, gone: c.gone, look: clamp(-o.k * D * 4, -.3, .3) }); B.rotation.set(Math.atan(-o.g * D), Math.atan2(o.tx * D, o.tz * D), c.roll - (c.lean || 0)); c.b.lights(!!(p[9] & F.light), t + c.id * .37);
     }
   }
   tags(cam, w, h, show, dt) { // name and watts float above each rider

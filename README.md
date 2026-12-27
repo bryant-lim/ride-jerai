@@ -1,6 +1,6 @@
-# Kayuh Jerai
+# Kayuh
 
-Ride 5 km of flat road and then the real 12 km climb up Gunung Jerai, Kedah, on a Bluetooth smart trainer such as the Magene T200. English and Bahasa Melayu.
+Ride real roads from home. The first route: 5 km of flat road and then the real 12 km climb up Gunung Jerai, Kedah, on a Bluetooth smart trainer such as the Magene T200. English and Bahasa Melayu.
 
 Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving game on the same road.
 
@@ -17,7 +17,9 @@ Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving gam
 
 The rider waits with one foot down, gets on when you push off, and shows when you push hard: on the flat they get low over the bars, uphill they stand on the pedals. They also stand now and then to grind up a steep ramp at low cadence. A message and a chime come 250 m before each climb. Stop pedalling and the bike coasts; at about 5 km/h the rider brakes at once and steps down onto one foot until you pedal again. That is only for show.
 
-Your watts, weight and the slope set the speed. The trainer gets the slope of the road once a second, from -10% to 15%, which is the most a T200 can simulate. About 560 m of the road is steeper. **Slope you feel** softens the resistance without changing the speed on screen.
+Your watts, weight and the slope set the speed. The trainer gets the slope of the road once a second, from -10% to 15%, which is the most a T200 can simulate. About 560 m of the road is steeper. **Slope you feel** softens the resistance without changing the speed on screen. Change it any time while riding with S or **Slope**.
+
+**End ride** (E, or in the pause menu) stops early and shows a summary, then asks whether to send the ride to Strava. The front light comes on by itself in the dark, rain and fog, with a blinking red light at the back.
 
 **Ride file:** the ride is noted once a second and kept in the browser every 10 seconds, so a closed page loses little. Save it from the result card or from **Your rides** in the menu as a `.fit` file, then upload that to Strava. It is marked as a virtual ride, with the real road's position and height, your watts, cadence and heart rate. Pauses are left out of the ride time. The last 5 rides are kept.
 

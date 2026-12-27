@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Strava · Kayuh</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#1b1a38;color:#fff;font:500 18px/1.5 Figtree,system-ui,sans-serif;text-align:center}main{padding:24px;max-width:420px}h1{font-size:28px;margin:0 0 8px}</style>
+</head>
+<body><main><h1 id="h">Strava</h1><p id="p"></p></main>
+<script>
+// The Strava sign-in runs in this tab of its own, so the page with the trainer connected is never left. It ends here, tells that page and closes.
+const done = new URLSearchParams(location.search).get('done'); let ms = false; try { ms = JSON.parse(localStorage.getItem('ridejerai.v1'))?.lang === 'ms'; } catch { }
+const say = (h, p) => { document.getElementById('h').textContent = h; document.getElementById('p').textContent = p; };
+if (!done) { sessionStorage.setItem('kayuhPop', '1'); say('Strava', ms ? 'Membuka Strava…' : 'Opening Strava…'); location.replace('/strava/login'); }
+else {
+  new BroadcastChannel('kayuh-strava').postMessage(done); const ok = done === 'ok';
+  say(ok ? (ms ? 'Strava disambung' : 'Strava connected') : (ms ? 'Strava tidak disambung' : 'Strava not connected'), ms ? 'Tutup tab ini dan kembali ke kayuhan anda.' : 'Close this tab and go back to your ride.'); setTimeout(() => window.close(), 400);
+}
+</script>
+</body>
+</html>

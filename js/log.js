@@ -71,4 +71,4 @@ export function fitFile(a, at, road, lat0, lon0) {
   say('lap', ...all, 9, 1, CYCLING, VIRTUAL); say('session', ...all, 8, 1, CYCLING, VIRTUAL, 0, 1); say('activity', end, run, 1, 0, 26, 1, end - new Date(at * 1000).getTimezoneOffset() * 60);
   const f = new Uint8Array(14 + out.length + 2), d = new DataView(f.buffer); f[0] = 14; f[1] = 0x20; d.setUint16(2, 2100, true); d.setUint32(4, out.length, true); f.set([46, 70, 73, 84], 8); d.setUint16(12, crc(f.subarray(0, 12)), true); f.set(out, 14); d.setUint16(14 + out.length, crc(f.subarray(0, 14 + out.length)), true); return f;
 }
-export const rideName = r => { const d = new Date(r.id * 1000), z = n => String(n).padStart(2, '0'); return `kayuh-jerai-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.fit`; };
+export const rideName = r => { const d = new Date(r.id * 1000), z = n => String(n).padStart(2, '0'); return `kayuh-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.fit`; };

@@ -1,7 +1,7 @@
 {
- "name": "Kayuh Jerai",
- "short_name": "Kayuh Jerai",
- "description": "Connect a smart trainer and cycle the real road up Gunung Jerai: 5 km flat, then a 12 km climb to 1,177 m.",
+ "name": "Kayuh",
+ "short_name": "Kayuh",
+ "description": "Ride real roads from home on your smart trainer.",
  "start_url": "./",
  "scope": "./",
  "id": "./",

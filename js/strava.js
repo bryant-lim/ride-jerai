@@ -1,14 +1,21 @@
 // Sends finished rides to Strava through the small server in worker/. Without that server the game simply has no Strava button.
 import { rides, noteRide } from './log.js';
 const wait = ms => new Promise(r => setTimeout(r, ms)), HOLD = 3 * 60e3; // how long to ask whether Strava has read a ride
+const why = w => w === 'ok' ? '' : ['denied', 'scope', 'limit'].includes(w) ? w : 'error';
 export class Strava {
-  constructor(o) { this.o = o; this.st = 'none'; this.name = ''; this.note = ''; this.now = new Map(); addEventListener('online', () => this.sweep()); }
+  constructor(o) { this.o = o; this.st = 'none'; this.name = ''; this.note = ''; this.now = new Map(); addEventListener('online', () => this.sweep()); try { new BroadcastChannel('kayuh-strava').onmessage = e => this.back(String(e.data)); } catch { } document.addEventListener('visibilitychange', () => { if (!document.hidden && this.note === 'wait') this.look(); }); }
   async ask(path, o) { const r = await fetch('/strava/' + path, { cache: 'no-store', credentials: 'same-origin', ...o }), b = (r.headers.get('Content-Type') || '').includes('json') ? await r.json() : null; if (r.status === 401 && b) { this.st = 'off'; this.note = 'again'; } return { ok: r.ok && !!b, status: r.status, b: b || {} }; }
   async init() {
-    const q = new URLSearchParams(location.search), back = q.get('strava'); if (back) { q.delete('strava'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '') + location.hash); if (back !== 'ok') this.note = ['denied', 'scope', 'limit'].includes(back) ? back : 'error'; }
-    try { const r = await this.ask('me'); if (r.ok && r.b.ready) { this.st = r.b.on ? 'on' : 'off'; this.name = r.b.name; } } catch { } this.o.change(); this.sweep();
+    const q = new URLSearchParams(location.search), back = q.get('strava'); if (back) { q.delete('strava'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '') + location.hash); this.note = why(back); }
+    return this.look();
   }
-  connect() { location.href = '/strava/login'; }
+  back(w) { this.note = why(w); return this.look(); } // the sign-in tab is done
+  async look() {
+    try { const r = await this.ask('me'); if (r.ok && r.b.ready) { this.st = r.b.on ? 'on' : 'off'; this.name = r.b.name; if (r.b.on) this.note = ''; } } catch { } this.o.change(); if (this.st === 'on' && this.after) { this.queue(this.after); this.after = null; } this.sweep();
+  }
+  connect(id) { // in a tab of its own: leaving this page would drop the trainer and the ride. id: a ride to send once connected
+    this.after = id || null; if (!window.open('strava.html', 'kayuh-strava')) { location.href = '/strava/login'; return; } this.note = 'wait'; this.o.change();
+  }
   async disconnect() { try { const r = await this.ask('logout', { method: 'POST' }); if (r.ok) { this.st = 'off'; this.name = this.note = ''; } } catch { } this.o.change(); }
   state(r) { return r.sent != null ? 'sent' : this.now.get(r.id) || ''; }
   queue(id) { noteRide(id, { q: 1 }); return this.send(id); }
