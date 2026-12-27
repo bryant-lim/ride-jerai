@@ -37,7 +37,7 @@ Without a trainer, hold W (or Go on a phone) to try a ride at 200 W. Test rides 
 
 **Full ride** starts 5 km north of the climb. It follows the line of Federal Route 1 from OpenStreetMap, at 6 to 12 m above sea level until the last 500 m, which rise to the foot of the climb at 21 m. The heights are smoothed elevation data. The road surface, its two-lane width, the trees and the street lamps there are made up, not surveyed. **Full climb** starts at the foot of the mountain.
 
-**Fraser's Hill** is the road from Kuala Kubu Bharu past the Selangor Dam lake and The Gap to the clock tower (Federal Routes 55 and 56 from OpenStreetMap), 36.6 km with 1,124 m of climbing. Heights are those recorded on a real ride; a survey puts the hilltop about 70 m higher. 20 Strava segments are timed on it. The lake outline and buildings near the road are from OpenStreetMap, the hills from the AWS terrain tiles. The clock tower stands in its real place, but its look is drawn from descriptions, not measured.
+**Fraser's Hill** is the road from Kuala Kubu Bharu past the Selangor Dam lake and The Gap to the clock tower (Federal Routes 55 and 56 from OpenStreetMap), 36.6 km with 1,124 m of climbing. Heights are those recorded on a real ride; a survey puts the hilltop about 70 m higher. 20 Strava segments are timed on it. The lake outline and buildings near the road are from OpenStreetMap, the hills from the AWS terrain tiles. The clock tower stands in its real place, but its look follows a photo, not measurements.
 
 **Hantu – Perez – Kongkoi** follows the road's line from OpenStreetMap (B116, B19, B32 and N32), at heights recorded on a real ride. 20 Strava segments on it, in both directions, are timed as you ride: the time runs on screen, and the summary lists them. Best times stay in this browser. They are placed to within about 100 m and nothing is entered on Strava's leaderboards. Buildings near the road are from OpenStreetMap; trees, lamps, arches and road surface are made up. Changing route keeps the trainer connected.
 
@@ -80,7 +80,7 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 - three.js from cdn.jsdelivr.net and the Figtree font from Google Fonts
 - Live weather from api.open-meteo.com. Without it the game uses the forecast saved in `data/weather.json`, then typical weather for the month.
 - Rooms: `0.peerjs.com` for introductions, plus Google's STUN server and PeerJS's relays. Only used after someone creates or joins a room.
-- Ride coach: 20 spoken lines in Malaysian English, Malay and Cantonese, in `audio/coach`. The voice was generated with ElevenLabs. The menu music (`audio/menu.mp3`) and the picture behind the start page (`img/landing.webp`, and `img/landing-night.webp` made from it) were generated there too; the picture shows an imagined mountain in the style of Kedah, not a photo of Gunung Jerai. The lines and when each may be heard are in `js/coach.js`.
+- Ride coach: 20 spoken lines in Malaysian English, Malay and Cantonese, in `audio/coach`. The voice was generated with ElevenLabs. The menu music (`audio/menu.mp3`) and the three drone views behind the start page (`img/fraser.webp`, `perez.webp` and `jerai.webp`, with the `-night` ones made from them) were generated there too; they show imagined scenes in the style of each place, not photos of it. The lines and when each may be heard are in `js/coach.js`.
 
 ## Automatic upload to Strava
 
@@ -101,7 +101,7 @@ The game works without this. To turn it on, set up the small server in `worker/`
    ```bash
    npx wrangler secret put STRAVA_CLIENT_SECRET
    ```
-3. Reload the game. **Connect with Strava** appears in the **Settings** tab, under the sensors.
+3. **Connect with Strava** appears in the **Settings** tab, under the sensors, for everyone. Strava limits how many riders an app may connect; the **i** beside it says so and explains how to upload the ride file by hand.
 
 Never put the client secret in a file in this repository.
 

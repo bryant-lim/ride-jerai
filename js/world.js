@@ -171,13 +171,20 @@ export function strip(group) {
 }
 // ---- Road surface, kerbs, furniture, buildings -------------------------
 const U = (o = {}) => new THREE.MeshStandardMaterial({ roughness: .85, metalness: 0, ...o });
+// a paved square round uSq.xy: grey six-sided bricks, and a ring of pink setts between dark bands, edged in white
+const SQUARE = `vec2 sq=vW.xz-uSq.xy; float sr=length(sq); if(sr<24.){ sq=vec2(dot(sq,uSq.zw),dot(sq,vec2(-uSq.w,uSq.z))); float far=1.-smoothstep(14.,38.,dc), e=max(fwidth(sr),.004);
+      vec2 hs=vec2(1.,1.7320508), hp=sq/.26, ha=mod(hp,hs)-hs*.5, hb=mod(hp-hs*.5,hs)-hs*.5, hg=dot(ha,ha)<dot(hb,hb)?ha:hb, id=hp-hg; hg=abs(hg); float hd=.5-max(dot(hg,vec2(.5,.8660254)),hg.x);
+      vec3 pv=mix(vec3(.20,.195,.19),vec3(.30,.29,.285),texture2D(uNoise,id*.137).r)*mix(1.,mix(.5,1.,smoothstep(.02,.09,hd)),far)*mix(.82,1.12,n1.g);
+      vec2 st=sq/.13, sf=abs(fract(st)-.5); vec3 pk=mix(vec3(.27,.17,.145),vec3(.40,.27,.235),texture2D(uNoise,floor(st)*.211).g)*mix(1.,mix(.55,1.,smoothstep(.5,.40,max(sf.x,sf.y))),far); vec3 dk=vec3(.095,.10,.108)*mix(.8,1.2,n3.r);
+      float an=atan(sq.y,sq.x)*1.2732395, sp=abs(fract(an+.5)-.5)/1.2732395*sr; vec3 rg=mix(pk,dk,smoothstep(.13+e,.13-e,sp)); rg=mix(rg,dk,smoothstep(4.45-e,4.45+e,sr)); rg=mix(rg,dk,smoothstep(2.9+e,2.9-e,sr)); rg=mix(rg,vec3(.62,.60,.56),smoothstep(4.85-e,4.85+e,sr)); rg=mix(rg,pv,smoothstep(5.05-e,5.05+e,sr)); col=mix(rg,col,smoothstep(19.,19.+e,sr)); }
+      `;
 export function buildRoad(road, ter, scene, q, atmos) {
-  const mats = {}, N = G.uNoise;
+  const mats = {}, N = G.uNoise, sq = road.R.square && (p => new THREE.Vector4(p.x - p.tz * road.R.square[1], p.z + p.tx * road.R.square[1], p.tx, p.tz))(road.at(road.R.square[0], {}));
   const asphalt = mats.asphalt = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0, envMapIntensity: .5 });
   asphalt.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uNoise: N, uWet: G.uWet, uTime: G.uTime });
+    Object.assign(s.uniforms, { uNoise: N, uWet: G.uWet, uTime: G.uTime, uSq: { value: sq || new THREE.Vector4() } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aR; varying vec4 vR; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=aR; vW=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNoise; uniform float uWet,uTime; varying vec4 vR; varying vec3 vW; float gRough; vec3 gN;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNoise; uniform vec4 uSq; uniform float uWet,uTime; varying vec4 vR; varying vec3 vW; float gRough; vec3 gN;')
       .replace('#include <map_fragment>', `
       float x=vR.x, sm=vR.y, hw=vR.z, vil=vR.w; float dc=length(vW-cameraPosition);
       vec4 n1=texture2D(uNoise,vW.xz*.09), n2=texture2D(uNoise,vW.xz*.9), n3=texture2D(uNoise,vW.xz*4.3), n4=texture2D(uNoise,vec2(x*.12,sm*.011));
@@ -191,7 +198,7 @@ export function buildRoad(road, ter, scene, q, atmos) {
       float edg=LN(hw-.22,.05)*smoothstep(.36,.62,n1.r+n2.g*.35); col=mix(col,vec3(.66,.43,.06),edg*.8*(1.-vil));
       float ed=hw-ax; float lit=smoothstep(.75,.0,ed+ (n2.g-.5)*.9+(n1.r-.5)*.9); vec3 leaf=mix(vec3(.15,.075,.028),vec3(.34,.17,.062),n3.r*n2.b+.2); 
       float scat=smoothstep(.93,.97,texture2D(uNoise,vW.xz*6.1).r*.55+n2.b*.25+n1.g*.35)*(1.-vil)*(1.-smoothstep(20.,50.,dc)); col=mix(col,leaf,clamp(lit*(1.-vil*.6)*.9+scat*.9,0.,1.));
-      float pud=smoothstep(.60,.72,n1.r*.7+n4.g*.35+ smoothstep(1.4,.0,ed)*.12)*uWet; float wetf=uWet*(1.-lit*.5);
+      ${sq ? SQUARE : ''}float pud=smoothstep(.60,.72,n1.r*.7+n4.g*.35+ smoothstep(1.4,.0,ed)*.12)*uWet; float wetf=uWet*(1.-lit*.5);
       col*=mix(1.,.52,wetf); gRough=mix(.93,.42,wetf); gRough=mix(gRough,.05,pud); 
       vec2 rp=vec2(texture2D(uNoise,vW.xz*1.3+uTime*.11).r-.5,texture2D(uNoise,vW.zx*1.1-uTime*.13).g-.5)*pud*uWet*.12;
       gN=vec3(n3.r-.5+(n2.r-.5)*.5,0.,n3.g-.5+(n2.g-.5)*.5)*.32*(1.-pud)*(1.-smoothstep(10.,70.,dc))+vec3(rp.x,0.,rp.y);
@@ -262,7 +269,7 @@ export function buildProps(road, ter, scene, q) {
   { const g = new THREE.CylinderGeometry(.032, .032, 1, 6).translate(0, .5, 0), m = U({ color: 0x8b8f92, metalness: .5, roughness: .5 }); for (const l of cut(poles, p => [p[0], p[2]])) { const e = new THREE.InstancedMesh(g, m, l.length); l.forEach((p, i) => e.setMatrixAt(i, M.compose(V.set(p[0], p[1], p[2]), Q.identity(), V2.set(1, p[3], 1)))); e.computeBoundingSphere(); cell(e, e.boundingSphere); } }
   // timber utility poles with sagging wires (right-hand side)
   const up1 = [], wires = []; let pv = null;
-  for (let s = road.s0 + 60; s < road.len - 40; s += 46) { const p0 = road.at(s, o), d = -(p0.wl + 1.5), p = place(s, d), y = ter.H(p.x, p.z), H = 8.6; up1.push([p.x, y, p.z, p.yaw]); const top = [-.7, 0, .7].map(a => [p.x - p.p.tz * a, y + H - .25, p.z + p.p.tx * a]); if (pv) top.forEach((t, i) => { const a = pv[i]; for (let k = 0; k < 8; k++) for (const e of [k / 8, (k + 1) / 8]) wires.push(lerp(a[0], t[0], e), lerp(a[1], t[1], e) - 1.1 * 4 * e * (1 - e), lerp(a[2], t[2], e)); }); pv = top; }
+  for (let s = road.s0 + 60; s < road.len - 40; s += 46) { if (Rt.square && Math.abs(s - Rt.square[0]) < 32) { pv = null; continue; } /* no wires over the square */ const p0 = road.at(s, o), d = -(p0.wl + 1.5), p = place(s, d), y = ter.H(p.x, p.z), H = 8.6; up1.push([p.x, y, p.z, p.yaw]); const top = [-.7, 0, .7].map(a => [p.x - p.p.tz * a, y + H - .25, p.z + p.p.tx * a]); if (pv) top.forEach((t, i) => { const a = pv[i]; for (let k = 0; k < 8; k++) for (const e of [k / 8, (k + 1) / 8]) wires.push(lerp(a[0], t[0], e), lerp(a[1], t[1], e) - 1.1 * 4 * e * (1 - e), lerp(a[2], t[2], e)); }); pv = top; }
   const pg = mergeGeometries([new THREE.CylinderGeometry(.11, .16, 9, 8).translate(0, 4.1, 0), new THREE.BoxGeometry(1.7, .1, .1).translate(0, 8.25, 0)]), pw = U({ color: 0x5c4a3a }); for (const l of cut(up1, p => [p[0], p[2]])) { const pm = new THREE.InstancedMesh(pg, pw, l.length); l.forEach((p, i) => pm.setMatrixAt(i, M.compose(V.set(p[0], p[1], p[2]), Q.setFromAxisAngle(up, p[3]), V2.set(1, 1, 1)))); pm.castShadow = true; pm.computeBoundingSphere(); cell(pm, pm.boundingSphere); }
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); grp.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0x15171a })));
   // boulders on the cut side
@@ -280,9 +287,9 @@ export function buildProps(road, ter, scene, q) {
   // true if a building (roof overhang included) stays off every stretch of road, not only the one it was measured from: the road doubles back
   const offRoad = (x, z, w, l, yaw, gap = 1.6) => { const c = Math.cos(yaw), n = Math.sin(yaw), W2 = w / 2 + .7, L2 = l / 2 + .7; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const a = W2 * i / 4, b = L2 * j / 4, q = road.project(x + a * c - b * n, z + a * n + b * c), e = road.at(q.s, {}); if (Math.abs(q.d) < (q.d < 0 ? e.wl : e.wr) + gap) return false; } return true; };
   const wc = ['#e9e4d6', '#dfe6e3', '#ead9bd', '#cfdcc9', '#e6ccc0', '#c9d4de'], rc = ['#9a4a34', '#7b3a2c', '#6c7378', '#4f6a78', '#8a5a40'];
-  for (let [x, z, w, l, a] of road.buildings) { if (Rt.id === 'fraser') { let k = 0; while (k < 6 && !offRoad(x, z, w, l, a, .9)) { w *= .88; l *= .88; k++; } if (k > 5) continue; } /* the drawn road is wider than the real one: a shop front gives way */ const q1 = road.project(x, z), wd = q1.d < 0 ? road.at(q1.s, o).wl : o.wr, up2 = jerai && q1.s > 8000 || Rt.id === 'fraser' && q1.s > 29000; const need = wd + Math.min(w, l) / 2 + 1.4; if (Math.abs(q1.d) < need) continue; house(x, z, w, l, a, w * l > 300 ? 6.4 : 3.4 + r() * .8, up2 ? '#ece6d8' : wc[r() * 6 | 0], up2 ? '#a34a32' : rc[r() * 5 | 0]); }
-  // Fraser's Hill clock tower, where it stands: on the left as the road comes into the square
-  let tower = null; if (Rt.id === 'fraser') { const p = place(36735, -6.4); tower = clockTower(); tower.group.position.set(p.x, road.height(36735, -4) - .05, p.z); tower.group.rotation.y = p.yaw; grp.add(tower.group); clear.push([p.x, p.z, 11]); }
+  for (let [x, z, w, l, a] of road.buildings) { if (Rt.id === 'fraser') { let k = 0; while (k < 6 && !offRoad(x, z, w, l, a, .9)) { w *= .88; l *= .88; k++; } if (k > 5) continue; } /* the drawn road is wider than the real one: a shop front gives way */ const q1 = road.project(x, z), wd = q1.d < 0 ? road.at(q1.s, o).wl : o.wr, town = Rt.id === 'fraser' && q1.s > 36000, up2 = jerai && q1.s > 8000 || Rt.id === 'fraser' && q1.s > 29000; const need = wd + Math.min(w, l) / 2 + 1.4; if (Math.abs(q1.d) < need) continue; house(x, z, w, l, a, w * l > 300 ? 6.4 : 3.4 + r() * .8, town ? ['#cbbfa6', '#d8cfba', '#b9b09c'][r() * 3 | 0] : up2 ? '#ece6d8' : wc[r() * 6 | 0], town ? ['#54413a', '#45403f', '#5e463c', '#8a3f30'][r() * 4 | 0] : up2 ? '#a34a32' : rc[r() * 5 | 0]); }
+  // Fraser's Hill clock tower, in the middle of its square
+  let tower = null; if (Rt.id === 'fraser') { const p = place(36735, -6.4); tower = clockTower(); tower.group.position.set(p.x, road.height(36735, -6.4), p.z); tower.group.rotation.y = p.yaw; grp.add(tower.group); clear.push([p.x, p.z, 17]); }
   // Forestry museum: dark timber house behind a plum wall and mint planters, as in the footage
   if (jerai) { const s = 7875, p = place(s, 26); house(p.x, p.z, 11, 20, -p.yaw + Math.PI / 2 * 0, 5.4, '#4a3530', '#3a2a28', 1.4, road.height(s, 10) + .4); const wm = U({ color: 0x5a2f3a }), mint = U({ color: 0x9fd8b8 }); for (let k = -24; k <= 24; k += 4) { const a = place(s + k, 15.2); add(new THREE.BoxGeometry(.35, 2, .5), wm, a.x, road.height(s + k, 12) + .8, a.z, a.yaw); add(new THREE.BoxGeometry(.18, 1.1, 3.6), k % 8 ? wm : mint, a.x + a.p.tx * 2, road.height(s + k, 12) + .5, a.z + a.p.tz * 2, a.yaw); } clear.push([p.x, p.z, 16]); }
   // resort block

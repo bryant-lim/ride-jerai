@@ -11,10 +11,16 @@ export class Home {
   get linked() { return this.app.source.st === 'on'; }
   // no step given: ask for the trainer first, unless it is already there
   show(step) {
-    if (this.off || this.app.room) return this.menu(); clearTimeout(this.tm); this.on = true; this.app.theme(); clearInterval(this.sun); this.sun = setInterval(() => this.app.theme(), 20000); this.app.ui.app.garage = false; this.box.classList.add('home'); this.box.hidden = false; this.box.style.opacity = 1; $('menu').hidden = true; $('pane').innerHTML = ''; this.app.ren.setAnimationLoop(null); // the picture hides the road: no need to draw it
+    if (this.off || this.app.room) return this.menu(); clearTimeout(this.tm); this.on = true; this.app.theme(); clearInterval(this.sun); this.sun = setInterval(() => this.app.theme(), 20000); clearInterval(this.reel); this.reel = setInterval(() => this.slide(), 9000); this.app.ui.app.garage = false; this.box.classList.add('home'); this.box.hidden = false; this.box.style.opacity = 1; $('menu').hidden = true; $('pane').innerHTML = ''; this.app.ren.setAnimationLoop(null); // the picture hides the road: no need to draw it
     this.go(step || (this.linked || this.app.trainer.st === 'linking' ? 'route' : 'link'));
   }
-  hide() { if (!this.on && this.box.hidden) return; const was = this.on; this.on = false; clearInterval(this.sun); this.box.style.opacity = 0; this.box.querySelector('main, div')?.remove(); this.tm = setTimeout(() => { this.box.hidden = true; }, 600); if (was) this.app.run(); }
+  hide() { if (!this.on && this.box.hidden) return; const was = this.on; this.on = false; clearInterval(this.sun); clearInterval(this.reel); this.box.style.opacity = 0; this.box.querySelector('main, div')?.remove(); this.tm = setTimeout(() => { this.box.hidden = true; }, 600); if (was) this.app.run(); }
+  // the next drone view: fetched first, then faded in over the one before it. Without a connection the picture just stays
+  async slide() {
+    if (document.hidden || this.wait) return; const L = [...this.box.querySelectorAll('.bg i')], a = L.findIndex(i => i.classList.contains('on')), n = L[(a + 1) % L.length], im = new Image(); this.wait = true;
+    im.src = `img/${n.classList[0]}${document.documentElement.classList.contains('dark') ? '-night' : ''}.webp?v=1`; try { await im.decode(); } catch { return; } finally { this.wait = false; } if (!this.on) return;
+    for (const i of L) i.classList.toggle('was', i === L[a]); L[a].classList.remove('on'); n.classList.add('on');
+  }
   menu(tab) { this.hide(); $('menu').hidden = false; if (tab) this.app.ui.go(tab); else this.app.ui.pane(); }
   go(step) { this.step = step; this.draw(); this.box.querySelector('h2')?.focus({ preventScroll: true }); }
   draw() {

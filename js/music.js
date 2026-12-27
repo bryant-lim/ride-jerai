@@ -2,8 +2,10 @@
 const SRC = 'audio/menu.mp3?v=1', A = 21.55, B = 79.1536, LEVEL = .42; // the seconds between which it goes round: 24 whole bars, joined by a crossfade in the file itself
 export class Music {
   // want: true while there is a menu on the screen and the music is switched on
-  constructor(snd, want) { this.snd = snd; this.want = want; this.src = null; const go = () => this.sync(true); for (const e of ['click', 'keydown']) document.addEventListener(e, go, { capture: true }); document.addEventListener('visibilitychange', () => this.sync()); }
-  // browsers allow sound only after the first tap or key. tap: this call comes from one
+  constructor(snd, want) { this.snd = snd; this.want = want; this.src = null; const go = () => this.sync(true); for (const e of ['pointerdown', 'pointerup', 'click', 'keydown']) document.addEventListener(e, go, { capture: true }); document.addEventListener('visibilitychange', () => this.sync()); }
+  // Browsers allow sound only after the first tap or key, unless the person has allowed it for this site. So the song is made ready beforehand: it plays at once where it may, and otherwise from the first tap anywhere.
+  early() { if (this.want() && !document.hidden) { this.snd.start(); this.sync(); } }
+  // tap: this call comes from one
   sync(tap) {
     const on = this.want() && !document.hidden; if (!on) return this.fade(); if (tap && (!this.snd.ok || this.snd.c.state !== 'running')) { this.snd.start(); }
     if (this.snd.ok && !this.src && !this.busy) this.play();
