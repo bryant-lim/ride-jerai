@@ -15,11 +15,13 @@ Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving gam
 5. Set your weight, your bike's and the countdown (10, 5 or 3 seconds), then tap **Ride**. The trainer, heart rate and these settings are all in the **Trainer** tab.
 6. Press **Start** when you are ready. The countdown runs, then the clock starts.
 
-The rider waits with one foot down, gets on when you push off, and stands on the pedals when you sprint, surge or grind up a steep ramp at low cadence. That is only for show.
+The rider waits with one foot down, gets on when you push off, and shows when you push hard: on the flat they get low over the bars, uphill they stand on the pedals. They also stand now and then to grind up a steep ramp at low cadence. A message and a chime come 250 m before each climb. Stop pedalling and the bike coasts; at about 5 km/h the rider brakes at once and steps down onto one foot until you pedal again. That is only for show.
 
 Your watts, weight and the slope set the speed. The trainer gets the slope of the road once a second, from -10% to 15%, which is the most a T200 can simulate. About 560 m of the road is steeper. **Slope you feel** softens the resistance without changing the speed on screen.
 
 **Ride file:** the ride is noted once a second and kept in the browser every 10 seconds, so a closed page loses little. Save it from the result card or from **Your rides** in the menu as a `.fit` file, then upload that to Strava. It is marked as a virtual ride, with the real road's position and height, your watts, cadence and heart rate. Pauses are left out of the ride time. The last 5 rides are kept.
+
+**Other tabs:** on a computer the ride goes on when you switch to another tab or cover the window, and the tab's title shows your watts and speed. Phones may put a hidden page to sleep. Only **Pause** pauses.
 
 Without a trainer, hold W (or Go on a phone) to try a ride at 200 W. Test rides are not saved as best times and give no ride file.
 
@@ -32,7 +34,7 @@ Open the **Multiplayer** tab, create a room and send the code or the invite link
 - Nothing in a room can end your ride. If the host leaves, or your connection stays down for 5 minutes, you ride on alone and still get your time, ride file and Strava upload.
 - A group ride does not pause. If your trainer drops out you roll to a stop while the others ride on.
 - Riders pass through each other, and there is no drafting.
-- Browsers connect straight to each other (WebRTC). The host's browser is the hub, so its page must stay open and in front. PeerJS's free public server introduces the browsers to each other; no ride data goes through it. To use your own server, change `OPT` in `js/net.js`.
+- Browsers connect straight to each other (WebRTC). The host's browser is the hub, so its page must stay open, and on a phone in front. PeerJS's free public server introduces the browsers to each other; no ride data goes through it. To use your own server, change `OPT` in `js/net.js`.
 - Some networks, mostly mobile data, refuse direct connections. The PeerJS library then tries PeerJS's shared relay servers, which come with no guarantee.
 - Friends see your nickname, colour, watts and cadence, and their devices can see your internet address. Your weight and heart rate are not sent.
 - Each browser reports its own time and watts, so rooms are for friends, not for prizes.
@@ -47,6 +49,7 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 - `js/trainer.js`: Bluetooth, using the Fitness Machine Service (FTMS)
 - `js/sensors.js`: heart rate, cadence and power meters over Bluetooth
 - `js/ride.js`: watts to speed
+- `js/clock.js`: timers that keep going in a hidden tab
 - `js/net.js`: rooms
 - `js/riders.js`: the other riders in a room
 - `js/log.js`: the ride record and the FIT file

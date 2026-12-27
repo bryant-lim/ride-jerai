@@ -1,6 +1,7 @@
 // Smart trainer over Web Bluetooth, using the standard Fitness Machine Service (FTMS), which the Magene T200 speaks.
 // In: power, cadence and speed. Out: the gradient of the road, sent as "indoor bike simulation parameters".
 import { clamp } from './util.js';
+import { every, stop, sleep } from './clock.js';
 import { CPS, CP_MEASURE, Crank, parsePower, enlist, taken, NO_BT, TAKEN } from './sensors.js';
 const FTMS = 0x1826, BIKE_DATA = 0x2ad2, CONTROL = 0x2ad9;
 const OP = { request: 0x00, start: 0x07, sim: 0x11, reply: 0x80 }, OK = 1, NO_CONTROL = 5;
@@ -27,11 +28,15 @@ export class Trainer {
   // st: off, linking, on, lost (dropped out, trying to get back). control: whether the trainer accepts gradients
   constructor(onState) { this.onState = onState; this.st = 'off'; this.err = ''; this.name = ''; this.control = false; this.want = 0; this.clear(); enlist(this); }
   static get supported() { return !!navigator.bluetooth?.requestDevice; }
-  clear() { this.w = 0; this.rpm = null; this.at = 0; this.sent = null; this.sentAt = 0; }
+  clear() { this.w = 0; this.kmh = this.low = this.peak = 0; this.driven = false; this.rpm = null; this.at = 0; this.sent = null; this.sentAt = 0; }
   // the trainer falls silent when the wheel stops: old numbers must not keep the rider moving
   get fresh() { return this.st === 'on' && performance.now() - this.at < 3000; }
   get power() { return this.fresh ? Math.max(0, this.w) : 0; }
   get cadence() { return this.fresh ? this.rpm : null; }
+  get turning() { return this.fresh && this.driven; }
+  wheel(k) { // a wheel only gains speed when someone pedals. The first watts and cadence can come seconds later
+    this.low = Math.min(this.low, k); if (k > this.low + .8) { this.driven = true; this.low = this.peak = k; } this.peak = Math.max(this.peak, k); if (this.w > 5 || this.rpm > 5) this.low = k; /* they are here now: from then on they decide */ if (this.w > 5 || this.rpm > 5 || k < 1 || k < this.peak - 1) { this.driven = false; this.peak = k; } this.kmh = k;
+  }
   state(st, err = '') { this.st = st; this.err = err; this.onState(st); }
   async connect() { // must be called straight from a tap: browsers insist
     if (this.st !== 'off') return;
@@ -46,12 +51,12 @@ export class Trainer {
     const S = await this.dev.gatt.connect(); this.clear(); this.ctl = null; this.control = false; this.q = Promise.resolve();
     let f = null; try { f = await S.getPrimaryService(FTMS); } catch { }
     if (f) {
-      await this.listen(await f.getCharacteristic(BIKE_DATA), d => { const o = parseBikeData(d); if (o.w != null) { this.w = o.w; this.at = performance.now(); } if (o.rpm != null) this.rpm = o.rpm; });
+      await this.listen(await f.getCharacteristic(BIKE_DATA), d => { const o = parseBikeData(d); if (o.w != null) { this.w = o.w; this.at = performance.now(); } if (o.rpm != null) this.rpm = o.rpm; if (o.kmh != null) this.wheel(o.kmh); });
       try { const c = await f.getCharacteristic(CONTROL); await this.listen(c, d => { if (d.getUint8(0) === OP.reply) this.reply?.(d.getUint8(1), d.getUint8(2)); }); this.ctl = c; await this.take(); } catch (e) { console.warn('trainer control', e); }
     } else { // no trainer service, only a power meter's
       const k = new Crank(), p = await S.getPrimaryService(CPS); await this.listen(await p.getCharacteristic(CP_MEASURE), d => { const o = parsePower(d); this.w = o.w; this.at = performance.now(); if (o.crank) { k.add(o.crank); this.rpm = k.at(); } });
     }
-    if (this.quit || !this.dev.gatt.connected) throw new Error('disconnected'); clearInterval(this.iv); this.iv = setInterval(() => this.push(), 1000); this.state('on');
+    if (this.quit || !this.dev.gatt.connected) throw new Error('disconnected'); stop(this.iv); this.iv = every(1000, () => this.push()); this.state('on');
   }
   async listen(c, f) { c.oncharacteristicvaluechanged = e => f(e.target.value); await c.startNotifications(); }
   async take() { this.control = await this.send([OP.request]) === OK; if (this.control) await this.send([OP.start]); }
@@ -68,8 +73,8 @@ export class Trainer {
     this.busy = true; try { const r = await this.send(simBytes(g)), was = this.control; if (r === OK) { this.sent = g; this.sentAt = now; } else if (r === NO_CONTROL) await this.take(); this.control = r === OK || r === NO_CONTROL && this.control; if (was !== this.control) this.onState(this.st); } finally { this.busy = false; }
   }
   async dropped() {
-    if (this.quit || this.st !== 'on') return; clearInterval(this.iv); this.reply?.(-1, 0); this.state('lost');
-    while (!this.quit && this.st === 'lost') { try { await this.open(); } catch { await new Promise(r => setTimeout(r, 2000)); } }
+    if (this.quit || this.st !== 'on') return; stop(this.iv); this.reply?.(-1, 0); this.state('lost');
+    while (!this.quit && this.st === 'lost') { try { await this.open(); } catch { await sleep(2000); } }
   }
-  disconnect() { this.quit = true; clearInterval(this.iv); this.control = false; try { this.dev?.gatt.disconnect(); } catch { } this.clear(); this.state('off'); }
+  disconnect() { this.quit = true; stop(this.iv); this.control = false; try { this.dev?.gatt.disconnect(); } catch { } this.clear(); this.state('off'); }
 }

@@ -2,7 +2,8 @@
 // everyone connects to them, they own the settings, the start signal and the results, and they pass positions on.
 // PeerJS's public server only introduces the browsers to each other. No game data goes through it.
 // Everything that arrives here was sent by someone else's browser, so all of it is checked before use.
-const VER = 1, PRE = `kayuh-jerai-${VER}-`, ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', DEAD = 12000, FIND = 45000, KEEP = 300000; // ms without a sign of life before a link counts as lost, how long to look for a room, and how long a lost rider's place is kept: a climb lasts over an hour
+import { every, stop } from './clock.js';
+const VER = 2, PRE = `kayuh-jerai-${VER}-`, ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', DEAD = 12000, FIND = 45000, KEEP = 300000; // ms without a sign of life before a link counts as lost, how long to look for a room, and how long a lost rider's place is kept: a climb lasts over an hour
 export const MAX = 6, CODE_LEN = 6;
 export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LEN);
 export const cleanNick = s => String(s ?? '').replace(/[^\p{L}\p{N} _.\-]/gu, '').slice(0, 16).trim();
@@ -26,13 +27,13 @@ export class Room {
     await load(); return new Promise((ok, no) => {
       const p = this.peer = new window.Peer(id, { debug: 0, ...OPT }), t = setTimeout(() => no({ type: 'network' }), 15000);
       p.on('open', () => { clearTimeout(t); ok(p); }); p.on('error', e => { clearTimeout(t); no(e); this.fail?.(e); });
-      if (this.host) { const re = () => { if (!this.over && p === this.peer && p.disconnected && !p.destroyed && !document.hidden) try { p.reconnect(); } catch { } }; p.on('disconnected', () => setTimeout(re, 1500)); document.addEventListener('visibilitychange', re); clearInterval(this.wake); this.wake = setInterval(re, 6000); } // only stops new players from joining; running connections stay up
+      if (this.host) { const re = () => { if (!this.over && p === this.peer && p.disconnected && !p.destroyed) try { p.reconnect(); } catch { } }; p.on('disconnected', () => setTimeout(re, 1500)); document.addEventListener('visibilitychange', re); clearInterval(this.wake); this.wake = setInterval(re, 6000); } // only stops new players from joining; running connections stay up
     });
   }
   // ---- host ----
   async create() {
     this.host = true; this.id = 0; for (let i = 0; ; i++) { this.code = rand(CODE_LEN); try { await this.open(PRE + this.code); break; } catch (e) { this.peer?.destroy(); if (e?.type !== 'unavailable-id' || i > 3) throw new Error(why(e)); } }
-    if (this.over) { this.peer.destroy(); return this; } this.players = [{ id: 0, slot: 0, ...this.meP, st: 'lobby', ping: 0 }]; this.peer.on('connection', c => this.accept(c)); this.beat = setInterval(() => { const t = performance.now(), slept = t - (this.was ?? t) > 6000; this.was = t; /* our own page was asleep: give everyone a fresh start */ for (const l of [...this.links.values()]) if (slept) l.seen = t; else if (t - l.seen > DEAD) this.drop(l); for (const p of [...this.players]) if (p.away && t > p.away) this.gone(p); }, 2000); return this;
+    if (this.over) { this.peer.destroy(); return this; } this.players = [{ id: 0, slot: 0, ...this.meP, st: 'lobby', ping: 0 }]; this.peer.on('connection', c => this.accept(c)); this.beat = every(2000, () => { const t = performance.now(), slept = t - (this.was ?? t) > 6000; this.was = t; /* our own page was asleep: give everyone a fresh start */ for (const l of [...this.links.values()]) if (slept) l.seen = t; else if (t - l.seen > DEAD) this.drop(l); for (const p of [...this.players]) if (p.away && t > p.away) this.gone(p); }); return this;
   }
   accept(c) {
     const l = { c, seen: performance.now(), id: null }; const bye = setTimeout(() => { if (l.id == null) c.close(); }, 20000);
@@ -72,18 +73,18 @@ export class Room {
   link() { // one attempt to reach the host
     return new Promise((ok, no) => {
       const c = this.peer.connect(PRE + this.code, { reliable: true, serialization: 'json' }), l = this.hub = { c, seen: performance.now() }; let up = false, dead = false;
-      const stop = e => { if (dead) return; dead = true; clearTimeout(t); clearInterval(this.beat); this.fail = null; try { c.close(); } catch { } if (!up) no(e); else if (e?.final) this.end(e.final); else if (!this.over) this.again(); };
-      const t = setTimeout(() => stop(c.peerConnection?.remoteDescription ? { path: true } : { quiet: true }), 15000); // no answer at all: the host's page is asleep. An answer but no link: the networks refuse it
-      this.fail = e => { if (!up) stop(e); }; c.on('error', () => stop({ path: true })); c.on('close', () => stop({ path: true }));
+      const quit = e => { if (dead) return; dead = true; clearTimeout(t); stop(this.beat); this.fail = null; try { c.close(); } catch { } if (!up) no(e); else if (e?.final) this.end(e.final); else if (!this.over) this.again(); };
+      const t = setTimeout(() => quit(c.peerConnection?.remoteDescription ? { path: true } : { quiet: true }), 15000); // no answer at all: the host's page is asleep. An answer but no link: the networks refuse it
+      this.fail = e => { if (!up) quit(e); }; c.on('error', () => quit({ path: true })); c.on('close', () => quit({ path: true }));
       c.on('open', () => {
         this.reached = true; this.sm = []; this.tell(l, { k: 'hello', v: VER, key: this.key, ...this.meP }); this.fast(l, a => { const id = a.shift(), s = pos(a); if (s && Number.isInteger(id) && id !== this.id) this.on('pos', { id, s }); }); let i = 0; const ping = () => this.tell(l, { k: 'ping', t: performance.now(), r: Math.round(this.rtt || 0) }), q = setInterval(() => { ping(); if (++i > 6 || dead) clearInterval(q); }, 150);
-        let was = performance.now(); clearInterval(this.beat); this.beat = setInterval(() => { const n = performance.now(); if (n - was > 6000) l.seen = n; was = n; ping(); if (n - l.seen > DEAD) stop({}); }, 1500);
+        let was = performance.now(); stop(this.beat); this.beat = every(1500, () => { const n = performance.now(); if (n - was > 6000) l.seen = n; was = n; ping(); if (n - l.seen > DEAD) quit({}); });
       });
       c.on('data', m => {
         if (!m || typeof m !== 'object' || dead) return; l.seen = performance.now();
         if (m.k === 'pong') { const t1 = performance.now(), r = t1 - num(m.t, 0, 1e13); if (r < 0 || r > 5000) return; this.sm.push([r, num(m.T, 0, 1e13) + r / 2 - t1]); if (this.sm.length > 12) this.sm.shift(); const b = this.sm.reduce((a, q) => q[0] < a[0] ? q : a); this.off = b[1]; this.rtt = b[0]; } // the quickest reply gives the truest clock
-        else if (m.k === 'no') stop({ final: { full: 'This room is full.', old: 'You and the host have different versions of the game. Reload the page on both sides.', kick: 'The host removed you from the room.' }[m.no] || CLOSED });
-        else if (m.k === 'bye') stop({ final: CLOSED }); else if (m.k === 'you') { this.id = num(m.id, 1, 1e6); this.key = String(m.key || '').slice(0, 40); }
+        else if (m.k === 'no') quit({ final: { full: 'This room is full.', old: 'You and the host have different versions of the game. Reload the page on both sides.', kick: 'The host removed you from the room.' }[m.no] || CLOSED });
+        else if (m.k === 'bye') quit({ final: CLOSED }); else if (m.k === 'you') { this.id = num(m.id, 1, 1e6); this.key = String(m.key || '').slice(0, 40); }
         else if (m.k === 'room' && this.id != null) {
           this.players = (Array.isArray(m.players) ? m.players : []).slice(0, MAX).map(p => ({ id: num(p?.id, 0, 1e6), slot: Math.round(num(p?.slot, 0, MAX - 1)), ...profile(p), st: ['race', 'done'].includes(p?.st) ? p.st : 'lobby', ping: num(p?.ping, 0, 9999, 0), away: !!p?.away })); this.set = m.set && typeof m.set === 'object' ? m.set : {}; this.phase = m.phase === 'race' ? 'race' : 'lobby';
           this.race = { n: num(m.race?.n, 0, 1e6), at: num(m.race?.at, 0, 1e13), grid: (Array.isArray(m.race?.grid) ? m.race.grid : []).slice(0, 64).map(Number) }; this.res = (Array.isArray(m.res) ? m.res : []).slice(0, 64).map(r => ({ id: num(r?.id, 0, 1e6), nick: cleanNick(r?.nick) || 'Rider', t: r?.t == null ? null : num(r.t, 0, 86400), w: num(r?.w, 0, 3000, 0), test: !!r?.test })); this.dateOff = num(m.date, 0, 9e15, Date.now()) - Date.now();
@@ -107,8 +108,8 @@ export class Room {
   // everyone still in the race or finished, best first; people on the road have no time yet
   table() { const on = this.players.filter(p => this.race.grid.includes(p.id) && !this.res.some(r => r.id === p.id)).map(p => ({ id: p.id, nick: p.nick, test: p.test, on: true })); return [...this.res.filter(r => r.t != null).sort((a, b) => a.t - b.t), ...on, ...this.res.filter(r => r.t == null)]; }
   end(r) { if (this.over) return; this.leave(); this.on('end', r); }
-  leave() { if (this.over) return; this.over = true; clearInterval(this.beat); clearInterval(this.wake); if (this.host) for (const l of this.links.values()) this.tell(l, { k: 'bye' }); else if (this.hub) this.tell(this.hub, { k: 'bye' }); const p = this.peer; setTimeout(() => p?.destroy(), 250); }
+  leave() { if (this.over) return; this.over = true; stop(this.beat); clearInterval(this.wake); if (this.host) for (const l of this.links.values()) this.tell(l, { k: 'bye' }); else if (this.hub) this.tell(this.hub, { k: 'bye' }); const p = this.peer; setTimeout(() => p?.destroy(), 250); }
 }
-// one rider: [time, place on the road, metres left (-) or right (+) of its centre, speed, crank angle, cadence, watts, in the saddle, out of the saddle, flags]
-const LIM = [[0, 1e13], [-5100, 13000], [-5, 5], [0, 45], [0, 6.3], [0, 260], [0, 3000], [0, 1], [0, 1], [0, 3]];
+// one rider: [time, place on the road, metres left (-) or right (+) of its centre, speed, crank angle, cadence, watts, in the saddle, out of it (1) or low over the bars (-1), flags]
+const LIM = [[0, 1e13], [-5100, 13000], [-5, 5], [0, 45], [0, 6.3], [0, 260], [0, 3000], [0, 1], [-1, 1], [0, 3]];
 const pos = a => { if (a.length !== LIM.length) return null; for (let i = 0; i < a.length; i++) { if (typeof a[i] !== 'number' || !(a[i] >= LIM[i][0] && a[i] <= LIM[i][1])) return null; } return a; };

@@ -1,4 +1,5 @@
 // Sensors over Web Bluetooth, by their standard services: heart rate, cadence and power. Browsers cannot hear ANT+.
+import { sleep } from './clock.js';
 const HR = 0x180d, HR_MEASURE = 0x2a37, CSC = 0x1816, CSC_MEASURE = 0x2a5b;
 export const CPS = 0x1818, CP_MEASURE = 0x2a63;
 
@@ -46,7 +47,7 @@ class Sensor {
     if (this.quit || !this.dev.gatt.connected) throw new Error('disconnected'); this.state('on');
   }
   async dropped() { // the ride goes on without it
-    if (this.quit || this.st !== 'on') return; this.state('lost'); while (!this.quit && this.st === 'lost') { try { await this.open(); } catch { await new Promise(r => setTimeout(r, 2000)); } }
+    if (this.quit || this.st !== 'on') return; this.state('lost'); while (!this.quit && this.st === 'lost') { try { await this.open(); } catch { await sleep(2000); } }
   }
   disconnect() { this.quit = true; try { this.dev?.gatt.disconnect(); } catch { } this.clear(); this.state('off'); }
 }
