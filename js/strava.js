@@ -23,7 +23,7 @@ export class Strava {
   async send(id) {
     if (this.st !== 'on' || this.now.get(id) === 'sending') return; const ride = rides().find(r => r.id === id); if (!ride || ride.sent != null) return; const say = s => { this.now.set(id, s); this.o.change(); }; say('sending');
     try {
-      let up = ride.up, b; if (!up) { const f = this.o.file(ride); if (!f) return say('refused'); const r = await this.ask('upload?' + new URLSearchParams({ ride: id, name: f.name }), { method: 'POST', body: f.bytes }); if (!r.ok) return say(r.b.error === 'limit' ? 'limit' : r.status === 400 ? 'refused' : 'later'); b = r.b; if (b.id && !b.error) noteRide(id, { up: up = b.id }); }
+      let up = ride.up, b; if (!up) { const f = await this.o.file(ride); if (!f) return say('refused'); const r = await this.ask('upload?' + new URLSearchParams({ ride: id, name: f.name }), { method: 'POST', body: f.bytes }); if (!r.ok) return say(r.b.error === 'limit' ? 'limit' : r.status === 400 ? 'refused' : 'later'); b = r.b; if (b.id && !b.error) noteRide(id, { up: up = b.id }); }
       for (const t0 = Date.now(); !b?.activity && !b?.error;) { if (Date.now() - t0 > HOLD) return say('later'); await wait(b ? 2500 : 0); const r = await this.ask('upload/' + up); if (!r.ok) return say('later'); b = r.b; }
       if (b.activity) { this.now.delete(id); noteRide(id, { sent: b.activity, q: 0, saved: true }); this.o.change(); } else { noteRide(id, { up: undefined, q: 0 }); say('refused'); }
     } catch (e) { console.warn('strava', e); say('later'); }

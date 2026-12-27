@@ -1,8 +1,11 @@
 # Kayuh
 
-Ride real roads from home. The first route: 5 km of flat road and then the real 12 km climb up Gunung Jerai, Kedah, on a Bluetooth smart trainer such as the Magene T200. English and Bahasa Melayu.
+Ride real roads from home on a Bluetooth smart trainer such as the Magene T200. English and Bahasa Melayu. Two routes:
 
-Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving game on the same road.
+- **Gunung Jerai**, Kedah: 5 km of flat road, then the real 12 km climb to 1,177 m.
+- **Hantu – Perez – Kongkoi**, Selangor and Negeri Sembilan: 37 km of rolling rainforest road from Batu 14 Hulu Langat over Bukit Hantu and Genting Perez to Kampung Kongkoi. Ride Hantu to Perez, Perez to Kongkoi, the whole way back, or one climb.
+
+Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving game on the Jerai road.
 
 **Bike** rides a stage against the clock. **Free roam** has no finish line: start anywhere, up or down, and press R or **Turn** to turn around.
 
@@ -30,6 +33,10 @@ Your watts, weight and the slope set the speed. The trainer gets the slope of th
 Without a trainer, hold W (or Go on a phone) to try a ride at 200 W. Test rides are not saved as best times and give no ride file.
 
 **Full ride** starts 5 km north of the climb. It follows the line of Federal Route 1 from OpenStreetMap, at 6 to 12 m above sea level until the last 500 m, which rise to the foot of the climb at 21 m. The heights are smoothed elevation data. The road surface, its two-lane width, the trees and the street lamps there are made up, not surveyed. **Full climb** starts at the foot of the mountain.
+
+**Hantu – Perez – Kongkoi** follows the road's line from OpenStreetMap (B116, B19, B32 and N32), at heights recorded on a real ride. 20 Strava segments on it, in both directions, are timed as you ride: the time runs on screen, and the summary lists them. Best times stay in this browser. They are placed to within about 100 m and nothing is entered on Strava's leaderboards. Buildings near the road are from OpenStreetMap; trees, lamps, arches and road surface are made up. Changing route keeps the trainer connected.
+
+Each route is one entry in `js/routes.js` with two data files: the road, and the ground around it.
 
 ## Riding with friends
 

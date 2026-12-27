@@ -2,6 +2,7 @@
 // Every built-in material's fog is replaced with a height-aware version, so the
 // valley haze and the cloud bank look the same on trees, road, car and sky.
 import * as THREE from 'three';
+import { RT } from './routes.js';
 import { clamp, lerp, smooth, damp } from './util.js';
 
 export const G = {
@@ -81,7 +82,7 @@ C.lights_fragment_begin = C.lights_fragment_begin.replace('getSpotLightInfo( spo
 
 // ---- Sun -------------------------------------------------------------
 // date is a real instant. Returns direction in world axes (x east, y up, z south).
-export function sunAt(ms, lat = 5.79, lon = 100.43) {
+export function sunAt(ms, lat = RT.at[0], lon = RT.at[1]) {
   const d = ms / 86400000 - 10957.5, r = Math.PI / 180;             // days since J2000
   const g = (357.529 + .98560028 * d) * r, q = 280.459 + .98564736 * d, L = (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * r, e = 23.439 * r;
   const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L));
@@ -107,7 +108,7 @@ export function fromForecast(r) {   // Open-Meteo hourly row -> weather paramete
   let key = storm ? 'storm' : r.p > 2.5 || c === 65 || c === 82 ? 'rain' : wet ? 'drizzle' : c === 45 || c === 48 ? 'mist' : r.cc > 85 ? 'overcast' : r.cc > 30 ? 'partly' : 'clear';
   const w = { ...WX[key], key }; w.cover = Math.max(w.cover * .4, r.cc / 100); w.wind = (r.ws || 6) / 3.6;
   if (r.vis) w.vis = clamp(r.vis, 1500, 40000);
-  if (!wet && r.rh > 92 && r.cc > 60) { w.k = .004; w.base = 780; w.top = 1400; w.n = w.n + ', summit in cloud'; }
+  if (!wet && r.rh > 92 && r.cc > 60) { w.k = .004; w.base = 780; w.top = 1400; if (RT.cloudy) w.n = w.n + ', summit in cloud'; }
   w.rain = wet ? clamp(.18 + r.p / 8, 0, 1) : 0; return w;
 }
 // ---- Sky dome --------------------------------------------------------
@@ -214,5 +215,6 @@ export class Atmosphere {
     const old = this.rt; this.rt = this.pm.fromScene(this.envScene, .02, .1, 100, { size: 128 }); this.u.env.value = 0; this.env = this.rt.texture;
     for (const m of this.envMats) { m.envMap = this.env; m.needsUpdate = !m._had; m._had = true; } old?.dispose();
   }
+  dropEnv(...m) { this.envMats = this.envMats.filter(x => !m.includes(x)); }
   useEnv(...m) { for (const x of m) { this.envMats.push(x); if (this.env) { x.envMap = this.env; x._had = true; } } }
 }

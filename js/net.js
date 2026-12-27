@@ -3,7 +3,7 @@
 // PeerJS's public server only introduces the browsers to each other. No game data goes through it.
 // Everything that arrives here was sent by someone else's browser, so all of it is checked before use.
 import { every, stop } from './clock.js';
-const VER = 2, PRE = `kayuh-jerai-${VER}-`, ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', DEAD = 12000, FIND = 45000, KEEP = 300000; // ms without a sign of life before a link counts as lost, how long to look for a room, and how long a lost rider's place is kept: a climb lasts over an hour
+const VER = 3, PRE = `kayuh-jerai-${VER}-`, ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', DEAD = 12000, FIND = 45000, KEEP = 300000; // ms without a sign of life before a link counts as lost, how long to look for a room, and how long a lost rider's place is kept: a climb lasts over an hour
 export const MAX = 6, CODE_LEN = 6;
 export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LEN);
 export const cleanNick = s => String(s ?? '').replace(/[^\p{L}\p{N} _.\-]/gu, '').slice(0, 16).trim();
@@ -111,5 +111,5 @@ export class Room {
   leave() { if (this.over) return; this.over = true; stop(this.beat); clearInterval(this.wake); if (this.host) for (const l of this.links.values()) this.tell(l, { k: 'bye' }); else if (this.hub) this.tell(this.hub, { k: 'bye' }); const p = this.peer; setTimeout(() => p?.destroy(), 250); }
 }
 // one rider: [time, place on the road, metres left (-) or right (+) of its centre, speed, crank angle, cadence, watts, in the saddle, out of it (1) or low over the bars (-1), flags]
-const LIM = [[0, 1e13], [-5100, 13000], [-5, 5], [0, 45], [0, 6.3], [0, 260], [0, 3000], [0, 1], [-1, 1], [0, 3]];
+const LIM = [[0, 1e13], [-5100, 40000], [-5, 5], [0, 45], [0, 6.3], [0, 260], [0, 3000], [0, 1], [-1, 1], [0, 3]];
 const pos = a => { if (a.length !== LIM.length) return null; for (let i = 0; i < a.length; i++) { if (typeof a[i] !== 'number' || !(a[i] >= LIM[i][0] && a[i] <= LIM[i][1])) return null; } return a; };

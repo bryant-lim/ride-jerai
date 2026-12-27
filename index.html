@@ -21,8 +21,8 @@
 <link rel="apple-touch-icon" href="icons/kayuh-180.png">
 <link rel="icon" type="image/png" href="icons/kayuh-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=09cb77c8">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","./js/atmos.js":"./js/atmos.js?v=09cb77c8","./js/audio.js":"./js/audio.js?v=09cb77c8","./js/bike.js":"./js/bike.js?v=09cb77c8","./js/car.js":"./js/car.js?v=09cb77c8","./js/drift.js":"./js/drift.js?v=09cb77c8","./js/driver.js":"./js/driver.js?v=09cb77c8","./js/engine.js":"./js/engine.js?v=09cb77c8","./js/flora.js":"./js/flora.js?v=09cb77c8","./js/fsd.js":"./js/fsd.js?v=09cb77c8","./js/full.js":"./js/full.js?v=09cb77c8","./js/fx.js":"./js/fx.js?v=09cb77c8","./js/strava.js":"./js/strava.js?v=09cb77c8","./js/sensors.js":"./js/sensors.js?v=09cb77c8","./js/i18n.js":"./js/i18n.js?v=09cb77c8","./js/log.js":"./js/log.js?v=09cb77c8","./js/main.js":"./js/main.js?v=09cb77c8","./js/home.js":"./js/home.js?v=09cb77c8","./js/map.js":"./js/map.js?v=09cb77c8","./js/clock.js":"./js/clock.js?v=09cb77c8","./js/net.js":"./js/net.js?v=09cb77c8","./js/riders.js":"./js/riders.js?v=09cb77c8","./js/music.js":"./js/music.js?v=09cb77c8","./js/names.js":"./js/names.js?v=09cb77c8","./js/physics.js":"./js/physics.js?v=09cb77c8","./js/coach.js":"./js/coach.js?v=09cb77c8","./js/ride.js":"./js/ride.js?v=09cb77c8","./js/rider.js":"./js/rider.js?v=09cb77c8","./js/roast.js":"./js/roast.js?v=09cb77c8","./js/sculpt.js":"./js/sculpt.js?v=09cb77c8","./js/trainer.js":"./js/trainer.js?v=09cb77c8","./js/ui.js":"./js/ui.js?v=09cb77c8","./js/util.js":"./js/util.js?v=09cb77c8","./js/world.js":"./js/world.js?v=09cb77c8"}}</script>
+<link rel="stylesheet" href="style.css?v=92fab62b">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","./js/atmos.js":"./js/atmos.js?v=92fab62b","./js/audio.js":"./js/audio.js?v=92fab62b","./js/bike.js":"./js/bike.js?v=92fab62b","./js/car.js":"./js/car.js?v=92fab62b","./js/drift.js":"./js/drift.js?v=92fab62b","./js/driver.js":"./js/driver.js?v=92fab62b","./js/engine.js":"./js/engine.js?v=92fab62b","./js/flora.js":"./js/flora.js?v=92fab62b","./js/fsd.js":"./js/fsd.js?v=92fab62b","./js/full.js":"./js/full.js?v=92fab62b","./js/fx.js":"./js/fx.js?v=92fab62b","./js/strava.js":"./js/strava.js?v=92fab62b","./js/sensors.js":"./js/sensors.js?v=92fab62b","./js/i18n.js":"./js/i18n.js?v=92fab62b","./js/log.js":"./js/log.js?v=92fab62b","./js/main.js":"./js/main.js?v=92fab62b","./js/home.js":"./js/home.js?v=92fab62b","./js/map.js":"./js/map.js?v=92fab62b","./js/clock.js":"./js/clock.js?v=92fab62b","./js/net.js":"./js/net.js?v=92fab62b","./js/riders.js":"./js/riders.js?v=92fab62b","./js/music.js":"./js/music.js?v=92fab62b","./js/names.js":"./js/names.js?v=92fab62b","./js/physics.js":"./js/physics.js?v=92fab62b","./js/coach.js":"./js/coach.js?v=92fab62b","./js/routes.js":"./js/routes.js?v=92fab62b","./js/segs.js":"./js/segs.js?v=92fab62b","./js/ride.js":"./js/ride.js?v=92fab62b","./js/rider.js":"./js/rider.js?v=92fab62b","./js/roast.js":"./js/roast.js?v=92fab62b","./js/sculpt.js":"./js/sculpt.js?v=92fab62b","./js/trainer.js":"./js/trainer.js?v=92fab62b","./js/ui.js":"./js/ui.js?v=92fab62b","./js/util.js":"./js/util.js?v=92fab62b","./js/world.js":"./js/world.js?v=92fab62b"}}</script>
 </head>
 <body>
 <canvas id="view" aria-label="3D view of the road"></canvas>
@@ -45,7 +45,7 @@
     <div class="prof"><button id="pm" aria-label="Slower driving profile">−<kbd data-nt>Q</kbd></button><span id="pn" data-nt>Standard</span><button id="pp" aria-label="Faster driving profile">+<kbd data-nt>E</kbd></button></div></div>
   </div>
   <div id="ride" data-nt hidden><div class="w"><span><b id="rW">0</b> W</span><span class="d"><b id="rD">0.0</b> km</span></div><div class="g"><span><b id="rV">0</b> km/h</span><span><b id="rG">0</b> %</span><span><b id="rC">–</b> rpm</span><span><b id="rK">0</b> W/kg</span><span><b id="rA">0</b> W avg</span><span id="rHs"><b id="rH">–</b> bpm <i aria-hidden="true">♥</i></span><span class="up"><b id="rU">0</b> <span id="rUt">m climbed</span></span></div><p id="rS" role="status"></p></div>
-  <div id="race" data-nt><div id="clock">0:00.000</div><div id="split"></div><ol id="rank"></ol></div>
+  <div id="race" data-nt><div id="clock">0:00.000</div><div id="split"></div><div id="seg"></div><ol id="rank"></ol></div>
   <div id="prog"><svg id="elev" viewBox="0 0 600 60" preserveAspectRatio="none"></svg><i id="dot"></i><div class="row" data-nt><span id="alt"></span><span id="place"></span><span id="left"></span></div></div>
   <button id="map" aria-label="Open the route map"><canvas id="mapC"></canvas><kbd data-nt>G</kbd></button>
   <div id="toast" data-nt role="status"></div><div id="drift" data-nt hidden><b></b><span></span></div>
@@ -56,6 +56,6 @@
 </div>
 
 <div id="modal" hidden><div class="box" role="dialog" aria-modal="true"></div></div>
-<script type="module" src="js/main.js?v=09cb77c8"></script>
+<script type="module" src="js/main.js?v=92fab62b"></script>
 </body>
 </html>

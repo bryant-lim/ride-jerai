@@ -82,18 +82,19 @@ export class Flora {
         .replace('#include <opaque_fragment>', '\n#ifdef USE_FOG\n{ float tl=pow(max(dot(normalize(vFogW),sunD),0.),3.); outgoingLight+=diffuseColor.rgb*vec3(1.25,1.3,.62)*tl*uSunI*.4; }\n#endif\n#include <opaque_fragment>');
     };
   }
+  move(road, ter, clear) { Object.assign(this, { road, ter, clear }); this.tiles.clear(); this.order = null; this.last.set(1e9, 0, 0); } // the same plants on another road
   gen(i, j) {
     const T = this.T, x0 = i * T, z0 = j * T, r = rng((i * 92821) ^ (j * 68917) ^ 1234), tr = [], sh = [], o = {}, cl = this.clear.filter(c => c[0] > x0 - c[2] - 6 && c[0] < x0 + T + c[2] + 6 && c[1] > z0 - c[2] - 6 && c[1] < z0 + T + c[2] + 6), hit = (x, z, m) => cl.some(c => Math.hypot(c[0] - x, c[1] - z) < c[2] + m);
     const mid = this.road.legs(x0 + T / 2, z0 + T / 2, 60), nearRoad = !!mid, st = nearRoad ? 4.6 : 6.4;
     for (let a = 0; a < T; a += st) for (let b = 0; b < T; b += st) {
       const x = x0 + a + r() * st, z = z0 + b + r() * st, k = r(), y = this.ter.H(x, z, 0, o); if (o.e < 1.9 || y < 1.2) { continue; }
-      const low = y < 26 + noise(x * .02, z * .02) * 12; if (low && k > (o.e < 60 ? .16 : .05)) continue; if (hit(x, z, 1.5)) continue;
-      if (!low && o.e < 46 && o.side && o.s > 1200) { const si = this.road.iAt(o.s), dn = this.road.drop[o.side < 0 ? 0 : 1][si]; if (dn < -2.5 && noise(o.s * .011, 7) > .63) { if (k > .12) continue; } }
+      const low = y < this.road.R.low + 26 + noise(x * .02, z * .02) * 12; if (low && k > (o.e < 60 ? .16 : .05)) continue; if (hit(x, z, 1.5)) continue;
+      if (!low && o.e < 46 && o.side && o.s > this.road.R.vil + 50) { const si = this.road.iAt(o.s), dn = this.road.drop[o.side < 0 ? 0 : 1][si]; if (dn < -2.5 && noise(o.s * .011, 7) > .63) { if (k > .12) continue; } }
       let sp, sc = .72 + r() * .55; const q = r();
       if (low) { sp = q < .5 ? 3 : q < .8 ? 2 : 1; sc *= .85; } else if (y > 1060) { sp = q < .8 ? 4 : 2; sc *= .8; } else if (y > 780) { sp = q < .45 ? 4 : q < .8 ? 2 : 1; sc *= .86; } else sp = o.e < 6 ? (q < .55 ? 2 : q < .8 ? 1 : q < .88 ? 3 : 0) : q < .34 ? 0 : q < .74 ? 1 : q < .93 ? 2 : 3;
       if ((sp === 0 || sp === 1) && o.e < 3.4) sp = 2; tr.push(sp, x, y - .15, z, sc, r() * 6.28, r());
     }
-    if (nearRoad) { const s2 = this.q.shrubStep; for (let a = 0; a < T; a += s2) for (let b = 0; b < T; b += s2) { const x = x0 + a + r() * s2, z = z0 + b + r() * s2, y = this.ter.H(x, z, 0, o); if (o.e < .75 || o.e > 13) continue; const low = y < 30; if (r() > (low ? .35 : lerp(.95, .4, o.e / 13)) || hit(x, z, .2)) continue; const q = r(), sp = low ? (q < .8 ? 1 : 2) : q < .42 ? 0 : q < .62 ? 1 : 2, s = (.55 + r() * .85) * (o.e < 1.6 ? .62 : 1); sh.push(sp, x, y - .08, z, s, r() * 6.28, r()); } }
+    if (nearRoad) { const s2 = this.q.shrubStep; for (let a = 0; a < T; a += s2) for (let b = 0; b < T; b += s2) { const x = x0 + a + r() * s2, z = z0 + b + r() * s2, y = this.ter.H(x, z, 0, o); if (o.e < .75 || o.e > 13) continue; const low = y < this.road.R.low + 30; if (r() > (low ? .35 : lerp(.95, .4, o.e / 13)) || hit(x, z, .2)) continue; const q = r(), sp = low ? (q < .8 ? 1 : 2) : q < .42 ? 0 : q < .62 ? 1 : 2, s = (.55 + r() * .85) * (o.e < 1.6 ? .62 : 1); sh.push(sp, x, y - .08, z, s, r() * 6.28, r()); } }
     return { tr: Float32Array.from(tr), sh: Float32Array.from(sh), used: 0 };
   }
   update(cam, budget = 3, force) {

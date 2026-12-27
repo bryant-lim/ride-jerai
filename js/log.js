@@ -14,8 +14,8 @@ export function noteRide(id, o) { try { setRides(rides().map(r => r.id === id ? 
 export const markSaved = id => noteRide(id, { saved: true });
 
 export class RideLog {
-  constructor(stage) { this.stage = stage; this.a = []; this.at = 0; this.W = this.H = 0; this.done = false; this.failed = false; this.kept = 0; }
-  get info() { return { id: String(this.at), stage: this.stage }; }
+  constructor(stage, route = 'jerai') { this.stage = stage; this.route = route; this.a = []; this.at = 0; this.W = this.H = 0; this.done = false; this.failed = false; this.kept = 0; }
+  get info() { return { id: String(this.at), stage: this.stage, route: this.route }; }
   get rows() { return new Float32Array(this.a); }
   get n() { return this.a.length / COLS; }
   // called every frame while the clock runs
@@ -26,7 +26,7 @@ export class RideLog {
   finish(v) { this.done = true; if (this.a.length) this.a[this.a.length - COLS + 1] = v.s; this.save(); }
   save() { // false if the browser had no room
     if (this.n < SHORTEST) return false; const a = this.a, id = String(this.at); let w = 0, m = 0, far = 0; for (let k = 0; k < a.length; k += COLS) { w += a[k + 3]; if (k) { m += span(a[k] - a[k - COLS]); far += Math.abs(a[k + 1] - a[k + 1 - COLS]); } }
-    const old = rides(), me = { ...old.find(r => r.id === id), id, stage: this.stage, t: m, m: Math.round(far), w: Math.round(w / this.n), done: this.done }; const l = [me, ...old.filter(r => r.id !== id)], gone = [];
+    const old = rides(), me = { ...old.find(r => r.id === id), id, stage: this.stage, route: this.route, t: m, m: Math.round(far), w: Math.round(w / this.n), done: this.done }; const l = [me, ...old.filter(r => r.id !== id)], gone = [];
     const drop = k => { gone.push(l[k].id); l.splice(k, 1); }, free = () => { for (const g of gone.splice(0)) localStorage.removeItem(DATA + g); }, data = b64(new Float32Array(a));
     while (l.length > KEEP) { const k = l.findLastIndex(r => r.saved); drop(k < 1 ? l.length - 1 : k); } // rides already saved as a file go first
     try {
@@ -65,7 +65,7 @@ export function fitFile(a, at, road, lat0, lon0) {
     const [t, s, v, W, C, H] = [0, 1, 2, 3, 4, 5].map(x => col(i, x)), d = i ? t - col(i - 1, 0) : 0; if (d > GAP) { say('event', t0 + col(i - 1, 0), TIMER, STOP); say('event', t0 + t, TIMER, START); } else { run += d; J += W * d; }
     if (i && s !== col(i - 1, 1)) { dir = Math.sign(s - col(i - 1, 1)); far += Math.abs(s - col(i - 1, 1)); } if (H > 0) { h += H; hn++; hm = Math.max(hm, H); }
     road.at(s, p); if (y0 != null && p.y > y0) up += p.y - y0; y0 = p.y; w += W; wm = Math.max(wm, W); vm = Math.max(vm, v); if (C > 0) { c += C; cn++; } const x = p.x + p.tz * 2 * dir, z = p.z - p.tx * 2 * dir; // the rider keeps two metres left of the centre line
-    say('record', t0 + t, (lat0 - z / M) * SEMI, (lon0 + x / (M * k)) * SEMI, p.y, far, v, W, C < 0 ? null : Math.min(254, C), p.g * dir * 100, H < 0 ? null : H);
+    say('record', t0 + t, (lat0 - z / (road.mlat || M)) * SEMI, (lon0 + x / (M * k)) * SEMI, p.y, far, v, W, C < 0 ? null : Math.min(254, C), p.g * dir * 100, H < 0 ? null : H);
   }
   say('event', end, TIMER, STOP); const all = [end, t0, end - t0, run, far, up, run ? far / run : 0, vm, w / n, wm, cn ? c / cn : null, hn ? h / hn : null, hn ? hm : null, J];
   say('lap', ...all, 9, 1, CYCLING, VIRTUAL); say('session', ...all, 8, 1, CYCLING, VIRTUAL, 0, 1); say('activity', end, run, 1, 0, 26, 1, end - new Date(at * 1000).getTimezoneOffset() * 60);
