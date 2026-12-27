@@ -1,10 +1,11 @@
 # Kayuh
 
-Ride real roads from home on a Bluetooth smart trainer such as the Magene T200. English and Bahasa Melayu. Three routes:
+Ride real roads from home on a Bluetooth smart trainer such as the Magene T200. English and Bahasa Melayu. Two routes:
 
 - **Gunung Jerai**, Kedah: 5 km of flat road, then the real 12 km climb to 1,177 m.
-- **Hantu – Perez – Kongkoi**, Selangor and Negeri Sembilan: 37 km of rolling rainforest road from Batu 14 Hulu Langat over Bukit Hantu and Genting Perez to Kampung Kongkoi. Ride Hantu to Perez, Perez to Kongkoi, the whole way back, or one climb.
-- **Kongkoi – Chennah – Perez**, Jelebu, Negeri Sembilan: from Kampung Kongkoi to Kampung Chennah, the long way round through Kampung Puom to Kongkoi again (27 km), then 13 km over the hills to Genting Perez.
+- **Hulu Langat Series**, Selangor and Negeri Sembilan: Bukit Hantu, Genting Perez, Kongkoi, Chennah and back. 11 rides on two roads:
+  - **Hantu – Perez – Kongkoi**: 37 km of rolling rainforest road from Batu 14 Hulu Langat over Bukit Hantu and Genting Perez to Kampung Kongkoi, one way, the other way, or one climb.
+  - **Kongkoi – Chennah – Perez**: from Kampung Kongkoi to Kampung Chennah, round through Kampung Puom to Kongkoi again (27 km), then 13 km over the hills to Genting Perez.
 
 Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving game on the Jerai road.
 

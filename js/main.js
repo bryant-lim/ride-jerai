@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clamp, lerp, damp, smooth, wrapPi, noiseTexture, fmtTime, noise, esc } from './util.js';
 import { G, Atmosphere, nightAt, WX, fromForecast } from './atmos.js';
 import { Road, Terrain, buildRoad, buildProps, strip } from './world.js';
-import { RT, ROUTES, ALL, STAGES, STARTS, ZONES, useRoute, routeOf, past } from './routes.js';
+import { RT, ROUTES, ALL, CARDS, STAGES, STARTS, ZONES, useRoute, routeOf, roadsOf, past } from './routes.js';
 import { Segs } from './segs.js';
 import { Flora } from './flora.js';
 import { Bezza, WR, FA, RA, TRACK } from './car.js';
@@ -64,6 +64,9 @@ class App {
   // ---- another route ----
   // The page stays, because a reload would drop the trainer: only the road, the ground and what stands on them are changed.
   pickRoute(id) { const S = this.ui.s; if (id !== S.route) S.start = 0; S.route = id; return this.setRoute(id); }
+  pickCard(id) { const S = this.ui.s, on = roadsOf(CARDS.find(c => c.id === id) || CARDS[0]).map(r => r.id), last = routeOf(S.rstage); return this.pickRoute(on.includes(S.route) ? S.route : on.includes(last) ? last : on[0]); } // a series opens where it was left
+  pickStage(k) { const S = this.ui.s, was = S.rstage; S.mode = 'ride'; S.rstage = k; return this.pickRoute(routeOf(k)).then(ok => { if (ok === false && S.rstage === k) { S.rstage = was; this.ui.save(); if (!this.home.on) this.ui.pane(); } return ok; }); }
+  pickStart(v) { const [id, i] = v.split(':'), p = this.pickRoute(id); this.ui.s.start = +i; this.ui.save(); return p; } // a free roam start: road:number
   setRoute(id) { // resolves to true once that road is there. The menu shows its rides at once
     if (!Object.hasOwn(ROUTES, id) || !this.road) return Promise.resolve(false); if (this.state === 'drive' && this.phase !== 'done') return Promise.resolve(false); /* never under a rider: toMenu asks again */
     if (this.busy && this.busy.id === id) return this.busy; if (!this.busy && this.road.R.id === id) { useRoute(id); return Promise.resolve(true); }
