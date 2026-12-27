@@ -16,7 +16,10 @@ export class Strava {
   connect(id) { // in a tab of its own: leaving this page would drop the trainer and the ride. id: a ride to send once connected
     this.after = id || null; if (!window.open('strava.html', 'kayuh-strava')) { location.href = '/strava/login'; return; } this.note = 'wait'; this.o.change();
   }
-  async disconnect() { try { const r = await this.ask('logout', { method: 'POST' }); if (r.ok) { this.st = 'off'; this.name = this.note = ''; } } catch { } this.o.change(); }
+  async disconnect() { // says so at once, then how it went
+    if (this.busy) return; this.busy = true; this.note = ''; this.o.change(); let ok = false; try { ok = (await this.ask('logout', { method: 'POST', signal: AbortSignal.timeout(15000) })).ok; } catch { }
+    this.busy = false; if (ok || this.st === 'off') { this.st = 'off'; this.name = ''; this.note = 'bye'; } else this.note = 'stuck'; this.o.change();
+  }
   state(r) { return r.sent != null ? 'sent' : this.now.get(r.id) || ''; }
   queue(id) { noteRide(id, { q: 1 }); return this.send(id); }
   sweep() { if (this.st === 'on') for (const r of rides()) if (r.q && r.sent == null) this.send(r.id); } // rides that could not go before
