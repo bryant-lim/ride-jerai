@@ -2,4 +2,4 @@ name = "kayuh-jerai-strava"
 main = "strava.js"
 compatibility_date = "2026-12-01"
 workers_dev = false
-routes = [{ pattern = "kayuh-jerai.aidaya.my/strava/*", zone_name = "aidaya.my" }]
+routes = [{ pattern = "kayuh.aidaya.my/strava/*", zone_name = "aidaya.my" }]

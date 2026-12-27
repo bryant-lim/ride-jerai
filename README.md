@@ -68,8 +68,8 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 
 The game works without this. To turn it on, set up the small server in `worker/` once. It keeps the app's secret out of the public page and stores nothing itself.
 
-1. **Strava:** create an app at [strava.com/settings/api](https://www.strava.com/settings/api). Set *Authorization Callback Domain* to `kayuh-jerai.aidaya.my`. Strava asks for a paid subscription to use its API, and a new app may only let its owner connect at first.
-2. **Cloudflare:** `kayuh-jerai.aidaya.my` must be proxied (orange cloud). Then, in the `worker` folder:
+1. **Strava:** create an app at [strava.com/settings/api](https://www.strava.com/settings/api). Set *Authorization Callback Domain* to `kayuh.aidaya.my`. Strava asks for a paid subscription to use its API, and a new app may only let its owner connect at first.
+2. **Cloudflare:** `kayuh.aidaya.my` must be proxied (orange cloud). Then, in the `worker` folder:
 
    ```bash
    npx wrangler login
