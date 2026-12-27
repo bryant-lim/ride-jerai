@@ -1,11 +1,11 @@
 // The ride coach: short spoken lines in Malaysian English, Malay and Cantonese, now and then along the way. The clips are in audio/coach.
-const V = 1, DIR = 'audio/coach/'; // raise V when a clip changes, so browsers fetch it again
+const V = 2, DIR = 'audio/coach/'; // raise V when a clip changes, so browsers fetch it again
 // x: { climb, before: still ahead of the mountain, left: metres to the finish or the top, prog: 0 to 1 of its climb, top: it ends on the summit, t: seconds ridden }
 const late = x => x.left < 2500 && x.prog > .6 && x.climb;
 export const LINES = {
   e1: ['Relax dulu. Simpan kaki tu, the mountain is waiting.', x => x.before],
-  e2: ['Pusing smooth-smooth, bahu tu relax, and just breathe.', x => !x.climb],
-  e3: ['Minum air dulu. Nanti masa climb, you will thank yourself!', x => x.before],
+  e2: ['Control your cadence. Keep it steady, jangan rushing.', x => !x.climb],
+  e3: ['Hey, remember your loading before the climb! Makan sikit dulu.', x => x.before],
   e4: ['Rhythm dah cantik! Hold it right there.', x => !x.climb],
   e5: ['慢慢嚟，唔使急。 Warm up properly first, then we climb.', x => x.before && x.t < 480],
   c1: ['Okay, here it comes! Cari gear yang selesa, and settle in.', () => false], // only as a climb begins
