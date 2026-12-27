@@ -1,8 +1,9 @@
 # Kayuh
 
-Ride real roads from home on a Bluetooth smart trainer such as the Magene T200. English and Bahasa Melayu. Two routes:
+Ride real roads from home on a Bluetooth smart trainer such as the Magene T200. English and Bahasa Melayu. Three routes:
 
 - **Gunung Jerai**, Kedah: 5 km of flat road, then the real 12 km climb to 1,177 m.
+- **Fraser's Hill**, Selangor and Pahang: 36.6 km from Kuala Kubu Bharu, past the Selangor Dam lake and The Gap, to the clock tower.
 - **Hulu Langat Series**, Selangor and Negeri Sembilan: Bukit Hantu, Genting Perez, Kongkoi, Chennah and back. 11 rides on two roads:
   - **Hantu – Perez – Kongkoi**: 37 km of rolling rainforest road from Batu 14 Hulu Langat over Bukit Hantu and Genting Perez to Kampung Kongkoi, one way, the other way, or one climb.
   - **Kongkoi – Chennah – Perez**: from Kampung Kongkoi to Kampung Chennah, round through Kampung Puom to Kongkoi again (27 km), then 13 km over the hills to Genting Perez.
@@ -35,6 +36,8 @@ Your watts, weight and the slope set the speed. The trainer gets the slope of th
 Without a trainer, hold W (or Go on a phone) to try a ride at 200 W. Test rides are not saved as best times and give no ride file.
 
 **Full ride** starts 5 km north of the climb. It follows the line of Federal Route 1 from OpenStreetMap, at 6 to 12 m above sea level until the last 500 m, which rise to the foot of the climb at 21 m. The heights are smoothed elevation data. The road surface, its two-lane width, the trees and the street lamps there are made up, not surveyed. **Full climb** starts at the foot of the mountain.
+
+**Fraser's Hill** is the road from Kuala Kubu Bharu past the Selangor Dam lake and The Gap to the clock tower (Federal Routes 55 and 56 from OpenStreetMap), 36.6 km with 1,124 m of climbing. Heights are those recorded on a real ride; a survey puts the hilltop about 70 m higher. 20 Strava segments are timed on it. The lake outline and buildings near the road are from OpenStreetMap, the hills from the AWS terrain tiles. The clock tower stands in its real place, but its look is drawn from descriptions, not measured.
 
 **Hantu – Perez – Kongkoi** follows the road's line from OpenStreetMap (B116, B19, B32 and N32), at heights recorded on a real ride. 20 Strava segments on it, in both directions, are timed as you ride: the time runs on screen, and the summary lists them. Best times stay in this browser. They are placed to within about 100 m and nothing is entered on Strava's leaderboards. Buildings near the road are from OpenStreetMap; trees, lamps, arches and road surface are made up. Changing route keeps the trainer connected.
 

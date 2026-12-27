@@ -1,7 +1,7 @@
 // Jungle: full 3D trees close by, baked billboards further out, ferns and shrubs on the verge.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { past } from './routes.js';
+import { past, view } from './routes.js';
 import { clamp, lerp, smooth, noise, rng, canvas } from './util.js';
 import { G } from './atmos.js';
 
@@ -88,8 +88,8 @@ export class Flora {
     const T = this.T, x0 = i * T, z0 = j * T, r = rng((i * 92821) ^ (j * 68917) ^ 1234), tr = [], sh = [], o = {}, cl = this.clear.filter(c => c[0] > x0 - c[2] - 6 && c[0] < x0 + T + c[2] + 6 && c[1] > z0 - c[2] - 6 && c[1] < z0 + T + c[2] + 6), hit = (x, z, m) => cl.some(c => Math.hypot(c[0] - x, c[1] - z) < c[2] + m);
     const mid = this.road.legs(x0 + T / 2, z0 + T / 2, 60), nearRoad = !!mid, st = nearRoad ? 4.6 : 6.4;
     for (let a = 0; a < T; a += st) for (let b = 0; b < T; b += st) {
-      const x = x0 + a + r() * st, z = z0 + b + r() * st, k = r(), y = this.ter.H(x, z, 0, o); if (o.e < 1.9 || y < 1.2) { continue; }
-      const low = y < this.road.R.low + 26 + noise(x * .02, z * .02) * 12; if (low && k > (o.e < 60 ? .16 : .05)) continue; if (hit(x, z, 1.5)) continue;
+      const x = x0 + a + r() * st, z = z0 + b + r() * st, k = r(), y = this.ter.H(x, z, 0, o); if (o.e < 1.9 || y < 1.2 || this.ter.wet?.(x, z)) { continue; }
+      const low = y < this.road.R.low + 26 + noise(x * .02, z * .02) * 12; if (low && k > (o.e < 60 ? .16 : .05)) continue; if (hit(x, z, 1.5)) continue; if (k > .07 && o.e < 60 && this.road.R.views && view(this.road.R, o.s, o.side) > .3) continue; // the lake shows through
       if (!low && o.e < 46 && o.side && past(this.road.R, o.s) > 50) { const si = this.road.iAt(o.s), dn = this.road.drop[o.side < 0 ? 0 : 1][si]; if (dn < -2.5 && noise(o.s * .011, 7) > .63) { if (k > .12) continue; } }
       let sp, sc = .72 + r() * .55; const q = r();
       if (low) { sp = q < .5 ? 3 : q < .8 ? 2 : 1; sc *= .85; } else if (y > 1060) { sp = q < .8 ? 4 : 2; sc *= .8; } else if (y > 780) { sp = q < .45 ? 4 : q < .8 ? 2 : 1; sc *= .86; } else sp = o.e < 6 ? (q < .55 ? 2 : q < .8 ? 1 : q < .88 ? 3 : 0) : q < .34 ? 0 : q < .74 ? 1 : q < .93 ? 2 : 3;

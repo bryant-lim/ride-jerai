@@ -3,7 +3,7 @@
 // PeerJS's public server only introduces the browsers to each other. No game data goes through it.
 // Everything that arrives here was sent by someone else's browser, so all of it is checked before use.
 import { every, stop } from './clock.js';
-const VER = 4, PRE = `kayuh-jerai-${VER}-`, ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', DEAD = 12000, FIND = 45000, KEEP = 300000; // ms without a sign of life before a link counts as lost, how long to look for a room, and how long a lost rider's place is kept: a climb lasts over an hour
+const VER = 5, PRE = `kayuh-jerai-${VER}-`, ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', DEAD = 12000, FIND = 45000, KEEP = 300000; // ms without a sign of life before a link counts as lost, how long to look for a room, and how long a lost rider's place is kept: a climb lasts over an hour
 export const MAX = 6, CODE_LEN = 6;
 export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LEN);
 export const cleanNick = s => String(s ?? '').replace(/[^\p{L}\p{N} _.\-]/gu, '').slice(0, 16).trim();

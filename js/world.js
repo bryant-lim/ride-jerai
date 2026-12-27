@@ -4,13 +4,14 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, smooth, i16, noise, fbm, hash2, rng, tex } from './util.js';
 import { G } from './atmos.js';
-import { DOWN_END, past } from './routes.js';
+import { DOWN_END, past, view } from './routes.js';
+import { clockTower, lake, lakeMask } from './sights.js';
 
 export const LIFT = .02;
 export class Road {
   constructor(d, R) { // R: this road's entry in routes.js
     const run = ([o, b]) => { const D = i16(b, 1), A = new Float32Array(D.length + 1); let v = Math.round(o * 100); A[0] = v / 100; for (let i = 0; i < D.length; i++) A[i + 1] = (v += D[i]) / 100; return A; }; // a wide road comes as steps in centimetres
-    this.R = R; this.step = d.step; this.n = d.n; this.X = d.dx ? run(d.dx) : i16(d.x, 8); this.Z = d.dz ? run(d.dz) : i16(d.z, 8); this.Y = i16(d.y, 20); this.len = (d.n - 1) * d.step; this.buildings = d.b; this.s0 = 0; this.lat0 = d.lat0; this.lon0 = d.lon0; this.mlat = d.mlat;
+    this.R = R; this.step = d.step; this.n = d.n; this.X = d.dx ? run(d.dx) : i16(d.x, 8); this.Z = d.dz ? run(d.dz) : i16(d.z, 8); this.Y = i16(d.y, 20); this.len = (d.n - 1) * d.step; this.buildings = d.b; this.water = d.water; this.s0 = 0; this.lat0 = d.lat0; this.lon0 = d.lon0; this.mlat = d.mlat;
     // the flat approach along Federal Route 1. Distances still count from the foot of the mountain, so here they are negative, down to s0
     if (d.pre) { const p = d.pre, join = (a, k, o, b) => { const A = i16(a, k), R = new Float32Array(A.length + b.length); for (let i = 0; i < A.length; i++) R[i] = A[i] + o; R.set(b, A.length); return R; }; this.X = join(p.x, 8, p.ox, this.X); this.Z = join(p.z, 8, p.oz, this.Z); this.Y = join(p.y, 20, 0, this.Y); this.n += p.n; this.s0 = -p.n * d.step; this.buildings = d.b.concat(p.b); }
     const n = this.n, sm = (A, w) => { const B = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let j = -w; j <= w; j++) { const k = clamp(i + j, 0, n - 1), q = w + 1 - Math.abs(j); s += A[k] * q; c += q; } B[i] = s / c; } return B; };
@@ -67,7 +68,7 @@ export class Road {
 
 export class Terrain {
   constructor(data, road, scene, q) {
-    this.road = road; this.scene = scene; this.q = q; this.N = data.map(t => ({ ...t, h: i16(t.b64, t.scale), b64: 0 })); this.nodes = new Map(); this.queue = []; this.group = new THREE.Group(); scene.add(this.group);
+    this.road = road; this.scene = scene; this.q = q; this.wet = road.water ? lakeMask(road.water) : null; this.N = data.map(t => ({ ...t, h: i16(t.b64, t.scale), b64: 0 })); this.nodes = new Map(); this.queue = []; this.group = new THREE.Group(); scene.add(this.group);
     this.cells = q.cells; this.base = 64; this.levels = 7; this.makeMaterial(); this.makeFar(); this.makeIndex(); this.t = {};
   }
   grid(g, x, z) {
@@ -78,10 +79,11 @@ export class Terrain {
   dem(x, z) { const g = this.N[0], e = Math.min(x - g.x0, g.x0 + (g.nx - 1) * g.cell - x, z - g.z0, g.z0 + (g.nz - 1) * g.cell - z) - 60; if (e <= 0) return this.grid(this.N[1], x, z); const h = this.grid(g, x, z); return e < 500 ? lerp(this.grid(this.N[1], x, z), h, smooth(0, 500, e)) : h; } // the two surveys fade into each other: the road crosses their seam
   // final ground height. cell = mesh resolution, so coarse LODs stay under the road
   H(x, z, cell = 0, out) {
-    let h = this.dem(x, z); const m = smooth(12, 60, h); if (m > 0) h += ((fbm(x * .021, z * .021, 3) - .45) * 9 + (fbm(x * .11, z * .11, 2) - .4) * 2.2) * m;
+    let h = this.dem(x, z); const m = this.wet?.(x, z) ? 0 : smooth(12, 60, h); if (m > 0) h += ((fbm(x * .021, z * .021, 3) - .45) * 9 + (fbm(x * .11, z * .11, 2) - .4) * 2.2) * m;
     const L = this.road.legs(x, z); let e = 60, side = 0;
     if (L) {
       const [a, b] = L; let hr = a.h; e = a.e; side = Math.sign(a.d); if (b) { const wa = 1 / Math.pow(Math.max(a.e, 0) + .4, 2), wb = 1 / Math.pow(Math.max(b.e, 0) + .4, 2); hr = (a.h * wa + b.h * wb) / (wa + wb); }
+      const vw = this.road.R.views ? view(this.road.R, a.s, side) : 0; if (vw > 0) h = Math.min(h, lerp(h, hr - .6 - Math.max(e, 0) * .3, vw)); // a bank down to the water
       const flat = .7 + cell * .9, df = h - hr, B = df > 0 ? 4 + df * .75 : 7 + -df * 1.7, t = smooth(0, clamp(B, 4, 44), e - flat), under = e < flat + .5 ? .10 + cell * .10 : 0;
       h = lerp(hr - under, h, t); if (e < 1) h = hr - .10 - cell * .10;
     }
@@ -137,7 +139,7 @@ export class Terrain {
     const c = this.cells, w = c + 3, cs = n.size / c, W2 = w + 2, H = new Float32Array(W2 * W2), E = new Float32Array(W2 * W2), o = {}, can = cs > 7 ? 9 : cs > 3.5 ? 4 : 0;
     for (let j = 0; j < W2; j++) for (let i = 0; i < W2; i++) {
       const x = n.x + clamp(i - 2, -1, c + 1) * cs, z = n.z + clamp(j - 2, -1, c + 1) * cs; let h = this.H(x, z, cs, o);
-      if (can && h > 24) h += can * smooth(4 + cs * .5, 16 + cs, o.e) * (.45 + 1.1 * noise(x * .09, z * .09)); H[j * W2 + i] = h; E[j * W2 + i] = o.e;
+      if (can && h > 24 && !this.wet?.(x, z)) h += can * smooth(4 + cs * .5, 16 + cs, o.e) * (.45 + 1.1 * noise(x * .09, z * .09)); H[j * W2 + i] = h; E[j * W2 + i] = o.e;
     }
     const P = new Float32Array(w * w * 3), N = new Float32Array(w * w * 3), A = new Float32Array(w * w); let lo = 1e9, hi = -1e9;
     for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
@@ -207,7 +209,7 @@ export function buildRoad(road, ter, scene, q, atmos) {
   };
   // cross-section ribbons, split in ~120 m pieces for culling
   const n = road.n; road.rows = new Float32Array(n * 7); const SEG = 40, cap = q.shadow > 0, group = new THREE.Group(); scene.add(group); road.kind = new Uint8Array(n * 2);
-  const o = {}, side = (i, sg) => { const s = road.sAt(i), p = road.at(s, o), w = sg < 0 ? p.wl : p.wr, d = sg * (w + 11), h = ter.dem(p.x - p.tz * d, p.z + p.tx * d); return h - p.y; };
+  const o = {}, side = (i, sg) => { const s = road.sAt(i), p = road.at(s, o), w = sg < 0 ? p.wl : p.wr, d = sg * (w + 11), h = ter.dem(p.x - p.tz * d, p.z + p.tx * d); return Math.min(h - p.y, view(road.R, s, sg) > .5 ? -3 : 1e9); };
   const drop = [-1, 1].map(sg => { const a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = side(i, sg); const b = new Float32Array(n); for (let i = 0; i < n; i++) { let t = 0, c = 0; for (let j = Math.max(0, i - 8); j <= Math.min(n - 1, i + 8); j++) { t += a[j]; c++; } b[i] = t / c; } return b; }); road.drop = drop;
   const pt = (i, d, y) => { const b = road.B[i]; return [road.X[i] - road.TZ[i] * d, road.Y[i] - d * b - .012 * Math.min(Math.abs(d), 4) + y, road.Z[i] + road.TX[i] * d]; };
   for (let a = 0; a < n - 1; a += SEG) {
@@ -225,6 +227,7 @@ export function buildRoad(road, ter, scene, q, atmos) {
     mk(P, R, I, asphalt); mk(kP, kR, kI, kerb, true).castShadow = cap;
   }
   for (const m of group.children) m.geometry.computeBoundingSphere();
+  if (road.water) { const w = lake(road.water, atmos); mats.water = w.material; group.add(w); }
   return { mats, group, cull(x, z) { for (const m of group.children) { const b = m.geometry.boundingSphere; m.visible = Math.hypot(b.center.x - x, b.center.z - z) < 5200; } } };
 }
 
@@ -239,7 +242,7 @@ function signTex(kind) {
 }
 export function boardTex(lines, bg = '#0a5c36', fg = '#fff', w = 1024, h = 256) {
   return tex(w, h, c => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.strokeStyle = fg; c.lineWidth = 8; c.strokeRect(14, 14, w - 28, h - 28); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; const sum = lines.reduce((a, l) => a + l[1], 0) * 1.12, k = (h - 40) / sum; let y = 20; /* a low board: the lines stacked, and smaller if they must */
-    lines.forEach(([t, s], i) => { const z = k < 1.25 ? s * Math.min(1, k) : s; c.font = `700 ${z}px Figtree, sans-serif`; const H = k < 1.25 ? (h - 40) * s * 1.12 / sum : 0; c.fillText(t, w / 2, H ? y + H * .54 : h * (i + 1) / (lines.length + 1) + (i - .5 * (lines.length - 1)) * 6, w - 60); y += H; }); });
+    lines.forEach(([t, s], i) => { let z = k < 1.25 ? s * Math.min(1, k) : s; const f = () => c.font = `700 ${z}px Figtree, sans-serif`, M = w - Math.max(60, h * .95); f(); const W = c.measureText(t).width; if (W > M) { z *= M / W; f(); } /* clear of the pillars */ const H = k < 1.25 ? (h - 40) * s * 1.12 / sum : 0; c.fillText(t, w / 2, H ? y + H * .54 : h * (i + 1) / (lines.length + 1) + (i - .5 * (lines.length - 1)) * 6); y += H; }); });
 }
 export function buildProps(road, ter, scene, q) {
   const Rt = road.R, jerai = Rt.id === 'jerai', grp = new THREE.Group(); scene.add(grp); const cells = [], cut = (l, at) => { const M = new Map(); for (const e of l) { const p = at(e), k = Math.floor(p[0] / 900) + ',' + Math.floor(p[1] / 900); (M.get(k) || M.set(k, []).get(k)).push(e); } return [...M.values()]; }, cell = (m, b) => { grp.add(m); cells.push([m, b.center.x, b.center.z, b.radius]); return m; }; // long rows are cut into squares, and far squares are not drawn
@@ -277,7 +280,9 @@ export function buildProps(road, ter, scene, q) {
   // true if a building (roof overhang included) stays off every stretch of road, not only the one it was measured from: the road doubles back
   const offRoad = (x, z, w, l, yaw, gap = 1.6) => { const c = Math.cos(yaw), n = Math.sin(yaw), W2 = w / 2 + .7, L2 = l / 2 + .7; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const a = W2 * i / 4, b = L2 * j / 4, q = road.project(x + a * c - b * n, z + a * n + b * c), e = road.at(q.s, {}); if (Math.abs(q.d) < (q.d < 0 ? e.wl : e.wr) + gap) return false; } return true; };
   const wc = ['#e9e4d6', '#dfe6e3', '#ead9bd', '#cfdcc9', '#e6ccc0', '#c9d4de'], rc = ['#9a4a34', '#7b3a2c', '#6c7378', '#4f6a78', '#8a5a40'];
-  for (const [x, z, w, l, a] of road.buildings) { const q1 = road.project(x, z), wd = q1.d < 0 ? road.at(q1.s, o).wl : o.wr, up2 = jerai && q1.s > 8000; const need = wd + Math.min(w, l) / 2 + 1.4; if (Math.abs(q1.d) < need) continue; house(x, z, w, l, a, w * l > 300 ? 6.4 : 3.4 + r() * .8, up2 ? '#ece6d8' : wc[r() * 6 | 0], up2 ? '#a34a32' : rc[r() * 5 | 0]); }
+  for (let [x, z, w, l, a] of road.buildings) { if (Rt.id === 'fraser') { let k = 0; while (k < 6 && !offRoad(x, z, w, l, a, .9)) { w *= .88; l *= .88; k++; } if (k > 5) continue; } /* the drawn road is wider than the real one: a shop front gives way */ const q1 = road.project(x, z), wd = q1.d < 0 ? road.at(q1.s, o).wl : o.wr, up2 = jerai && q1.s > 8000 || Rt.id === 'fraser' && q1.s > 29000; const need = wd + Math.min(w, l) / 2 + 1.4; if (Math.abs(q1.d) < need) continue; house(x, z, w, l, a, w * l > 300 ? 6.4 : 3.4 + r() * .8, up2 ? '#ece6d8' : wc[r() * 6 | 0], up2 ? '#a34a32' : rc[r() * 5 | 0]); }
+  // Fraser's Hill clock tower, where it stands: on the left as the road comes into the square
+  let tower = null; if (Rt.id === 'fraser') { const p = place(36735, -6.4); tower = clockTower(); tower.group.position.set(p.x, road.height(36735, -4) - .05, p.z); tower.group.rotation.y = p.yaw; grp.add(tower.group); clear.push([p.x, p.z, 11]); }
   // Forestry museum: dark timber house behind a plum wall and mint planters, as in the footage
   if (jerai) { const s = 7875, p = place(s, 26); house(p.x, p.z, 11, 20, -p.yaw + Math.PI / 2 * 0, 5.4, '#4a3530', '#3a2a28', 1.4, road.height(s, 10) + .4); const wm = U({ color: 0x5a2f3a }), mint = U({ color: 0x9fd8b8 }); for (let k = -24; k <= 24; k += 4) { const a = place(s + k, 15.2); add(new THREE.BoxGeometry(.35, 2, .5), wm, a.x, road.height(s + k, 12) + .8, a.z, a.yaw); add(new THREE.BoxGeometry(.18, 1.1, 3.6), k % 8 ? wm : mint, a.x + a.p.tx * 2, road.height(s + k, 12) + .5, a.z + a.p.tz * 2, a.yaw); } clear.push([p.x, p.z, 16]); }
   // resort block
@@ -314,5 +319,5 @@ export function buildProps(road, ter, scene, q) {
   // real lanterns: about 5,000 lm of warm LED each, inverse-square, nothing above the horizontal. Only the
   // closest few are live; the rest are too far away to add anything you could see.
   const heads = lp.map(p => [p[0] + Math.cos(p[3]) * 1.7, p[1] + 6.86, p[2] - Math.sin(p[3]) * 1.7]), pts = Array.from({ length: q.posts }, () => { const l = new THREE.PointLight(0xffc68a, 0, 0, 2); grp.add(l); return l; });
-  return { group: grp, clear, fin, signs, update(t, night, x, z) { for (const [m, cx, cz, R] of cells) m.visible = Math.hypot(cx - x, cz - z) < 2600 + R; wm.emissiveIntensity = night * .9; hm.material.color.setRGB(.55 + night * 3.2, .55 + night * 2.2, .55 + night * 1.1); const on = smooth(.3, .6, night) * 48, near = on > 0 ? heads.map(h => [Math.hypot(h[0] - x, h[2] - z), h]).sort((a, b) => a[0] - b[0]) : [], edge = near[pts.length]?.[0] ?? 1e9; pts.forEach((l, i) => { const n = near[i]; if (!n || n[0] > 260) { l.intensity = 0; return; } l.position.set(...n[1]); l.intensity = on * smooth(edge, edge - 14, n[0]); }); const b = Math.sin(t * 3) > .2; for (const l of lamps) l.blink.visible = b; } };
+  return { group: grp, clear, fin, signs, update(t, night, x, z, hour) { tower?.update(hour, night); for (const [m, cx, cz, R] of cells) m.visible = Math.hypot(cx - x, cz - z) < 2600 + R; wm.emissiveIntensity = night * .9; hm.material.color.setRGB(.55 + night * 3.2, .55 + night * 2.2, .55 + night * 1.1); const on = smooth(.3, .6, night) * 48, near = on > 0 ? heads.map(h => [Math.hypot(h[0] - x, h[2] - z), h]).sort((a, b) => a[0] - b[0]) : [], edge = near[pts.length]?.[0] ?? 1e9; pts.forEach((l, i) => { const n = near[i]; if (!n || n[0] > 260) { l.intensity = 0; return; } l.position.set(...n[1]); l.intensity = on * smooth(edge, edge - 14, n[0]); }); const b = Math.sin(t * 3) > .2; for (const l of lamps) l.blink.visible = b; } };
 }
