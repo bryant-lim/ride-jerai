@@ -10,9 +10,9 @@ Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving gam
 
 1. Open the page in Chrome or Edge on a computer, or Chrome on Android. Safari and Firefox have no Web Bluetooth.
 2. Close other apps that use the trainer (Zwift, OneLap, Magene Utility). Turn the pedals to wake it.
-3. Choose **Bike**, open the **Trainer** tab, tap **Connect** beside **Smart trainer** and pick it. Do not pair it in the system's Bluetooth settings.
+3. The first screen asks for your trainer: tap **Connect** beside **Smart trainer** and pick it, or skip. Do not pair it in the system's Bluetooth settings. Then choose the route and the ride.
 4. **Sensors** are optional: heart rate, cadence and a power meter, over Bluetooth. Browsers cannot receive ANT+. A cadence sensor or power meter replaces the trainer's own reading. If it drops out, the trainer's reading is used until it is back. A power meter also works without a trainer, but then nothing changes the resistance. The riding panel always shows heart rate, with a dash until a strap is heard.
-5. Set your weight, your bike's and the countdown (10, 5 or 3 seconds), then tap **Ride**. The trainer, heart rate and these settings are all in the **Trainer** tab.
+5. **Settings** holds your weight, your bike's, the slope you feel and the countdown (10, 5 or 3 seconds). Then tap **Ride**.
 6. Press **Start** when you are ready. The countdown runs, then the clock starts.
 
 The rider waits with one foot down, gets on when you push off, and shows when you push hard: on the flat they get low over the bars, uphill they stand on the pedals. They also stand now and then to grind up a steep ramp at low cadence. A message and a chime come 250 m before each climb. Stop pedalling and the bike coasts; at about 5 km/h the rider brakes at once and steps down onto one foot until you pedal again. That is only for show.
@@ -22,6 +22,8 @@ Your watts, weight and the slope set the speed. The trainer gets the slope of th
 **End ride** (E, or in the pause menu) stops early and shows a summary, then asks whether to send the ride to Strava. The front light comes on by itself in the dark, rain and fog, with a blinking red light at the back.
 
 **Ride file:** the ride is noted once a second and kept in the browser every 10 seconds, so a closed page loses little. Save it from the result card or from **Your rides** in the menu as a `.fit` file, then upload that to Strava. It is marked as a virtual ride, with the real road's position and height, your watts, cadence and heart rate. Pauses are left out of the ride time. The last 5 rides are kept.
+
+**After a reload** browsers drop every Bluetooth connection. The page remembers your devices: tap **Connect** and only that one is listed. In Chrome and Edge, `chrome://flags/#enable-web-bluetooth-new-permissions-backend` lets it reconnect by itself. Reloading during a ride asks first.
 
 **Other tabs:** on a computer the ride goes on when you switch to another tab or cover the window, and the tab's title shows your watts and speed. Phones may put a hidden page to sleep. Only **Pause** pauses.
 
@@ -85,7 +87,7 @@ The game works without this. To turn it on, set up the small server in `worker/`
    ```bash
    npx wrangler secret put STRAVA_CLIENT_SECRET
    ```
-3. Reload the game. **Connect with Strava** appears in the **Trainer** tab, under heart rate.
+3. Reload the game. **Connect with Strava** appears in the **Settings** tab, under the sensors.
 
 Never put the client secret in a file in this repository.
 

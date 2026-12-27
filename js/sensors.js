@@ -29,42 +29,60 @@ export const enlist = l => links.add(l);
 export const taken = (dev, me) => [...links].some(l => l !== me && l.st !== 'off' && l.dev && (l.dev === dev || l.dev.id && l.dev.id === dev.id));
 export const NO_BT = 'Bluetooth did not start. Check that it is on and that the browser may use it.', TAKEN = 'That device is already connected here. Pick another one.';
 
+// The last device of each kind. Where the browser can list the ones it was allowed before, it is connected again by itself after
+// a reload. Most browsers cannot yet: there the list is narrowed to that device, so it is one tap and one choice.
+const MEM = 'kayuh.devices', mem = () => { try { return JSON.parse(localStorage.getItem(MEM)) || {}; } catch { return {}; } };
+export const known = k => { const m = mem()[k]; return m && typeof m.name === 'string' ? m : null; };
+export const remember = (k, m) => { try { localStorage.setItem(MEM, JSON.stringify({ ...mem(), [k]: m })); } catch { } };
+export async function choose(me, k, filters, services) { // resolves to a device, or null when the list was closed
+  const m = known(k), narrow = m?.name && !me.wide; me.wide = false;
+  try { return await navigator.bluetooth.requestDevice(narrow ? { filters: [{ name: m.name }], optionalServices: services } : { filters, optionalServices: services }); } catch (e) { me.wide = narrow; me.state('off', e.name !== 'NotFoundError' ? NO_BT : narrow ? 'Tap Connect again to see every device.' : ''); return null; }
+}
+export async function recall(links) { // after a reload: [kind, link] pairs
+  if (!navigator.bluetooth?.getDevices) return; let L; try { L = await navigator.bluetooth.getDevices(); } catch { return; }
+  for (const [k, l] of links) { const m = known(k), d = m?.auto && l.st === 'off' && L.find(d => d.id === m.id); if (d) l.connect(d); }
+}
+export async function reach(dev) { // a device from an earlier visit may have to be heard again before it can be reached
+  try { return await dev.gatt.connect(); } catch (e) {
+    if (!dev.watchAdvertisements) throw e; const c = new AbortController(), heard = new Promise(r => dev.addEventListener('advertisementreceived', r, { once: true })); try { await dev.watchAdvertisements({ signal: c.signal }); await Promise.race([heard, sleep(15000)]); } finally { c.abort(); } return dev.gatt.connect();
+  }
+}
+
 class Sensor {
-  constructor(onState) { this.onState = onState; this.st = 'off'; this.err = ''; this.name = ''; this.clear(); enlist(this); } // st: off, linking, on, lost
+  constructor(onState) { this.onState = onState; this.st = 'off'; this.err = ''; this.name = ''; this.run = 0; this.clear(); enlist(this); } // run counts the attempts to connect. st: off, linking, on, lost
   clear() { this.at = -1e9; }
   get fresh() { return this.st === 'on' && performance.now() - this.at < this.constructor.hold; }
   state(st, err = '') { this.st = st; this.err = err; this.onState(st, this); }
-  async connect() { // must be called straight from a tap
-    if (this.st !== 'off') return; const K = this.constructor;
-    let dev; try { dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [K.service] }] }); } catch (e) { return this.state('off', e.name === 'NotFoundError' ? '' : NO_BT); }
+  async connect(old) { // must be called straight from a tap, unless it is a device from an earlier visit
+    if (this.st !== 'off') return; const K = this.constructor, dev = old || await choose(this, K.key, [{ services: [K.service] }], [K.service]); if (!dev || this.st !== 'off') return;
     if (taken(dev, this)) return this.state('off', TAKEN);
-    this.dev = dev; this.name = dev.name || K.label; this.quit = false; this.state('linking'); dev.ongattserverdisconnected = () => this.dropped();
-    try { await this.open(); } catch (e) { console.warn(K.label, e); if (this.quit) return; this.disconnect(); this.state('off', K.silent); }
+    const run = ++this.run; this.dev = dev; this.name = dev.name || K.label; this.state('linking'); dev.ongattserverdisconnected = () => this.dropped();
+    try { await this.open(run); remember(K.key, { id: dev.id, name: dev.name || '', auto: true }); } catch (e) { console.warn(K.label, e); if (run !== this.run) return; this.disconnect(true); this.state('off', K.silent); }
   }
-  async open() {
-    const K = this.constructor, S = await this.dev.gatt.connect(), c = await (await S.getPrimaryService(K.service)).getCharacteristic(K.measure); this.clear();
+  async open(run) {
+    const K = this.constructor, S = await reach(this.dev), c = await (await S.getPrimaryService(K.service)).getCharacteristic(K.measure); this.clear();
     c.oncharacteristicvaluechanged = e => { this.at = performance.now(); this.read(e.target.value); this.onData?.(this); }; await c.startNotifications();
-    if (this.quit || !this.dev.gatt.connected) throw new Error('disconnected'); this.state('on');
+    if (run !== this.run || !this.dev.gatt.connected) throw new Error('disconnected'); this.state('on');
   }
   async dropped() { // the ride goes on without it
-    if (this.quit || this.st !== 'on') return; this.state('lost'); while (!this.quit && this.st === 'lost') { try { await this.open(); } catch { await sleep(2000); } }
+    if (this.st !== 'on') return; const run = this.run; this.state('lost'); while (run === this.run && this.st === 'lost') { try { await this.open(run); } catch { await sleep(2000); } }
   }
-  disconnect() { this.quit = true; try { this.dev?.gatt.disconnect(); } catch { } this.clear(); this.state('off'); }
+  disconnect(keep) { this.run++; const m = known(this.constructor.key); if (m && !keep) remember(this.constructor.key, { ...m, auto: false }); /* let go on purpose: leave it so next time */ try { this.dev?.gatt.disconnect(); } catch { } this.clear(); this.state('off'); }
 }
 export class Hrm extends Sensor {
-  static service = HR; static measure = HR_MEASURE; static hold = 5000; static label = 'Heart rate'; static silent = 'The heart rate sensor did not answer. Wear it, close other apps that use it and try again.';
+  static key = 'hrm'; static service = HR; static measure = HR_MEASURE; static hold = 5000; static label = 'Heart rate'; static silent = 'The heart rate sensor did not answer. Wear it, close other apps that use it and try again.';
   clear() { super.clear(); this.n = null; }
   read(d) { this.n = parseHeart(d); }
   get bpm() { return this.fresh ? this.n : null; }
 }
 export class Cadence extends Sensor {
-  static service = CSC; static measure = CSC_MEASURE; static hold = 5000; static label = 'Cadence'; static silent = 'The cadence sensor did not answer. Turn the pedals, close other apps that use it and try again.';
+  static key = 'cad'; static service = CSC; static measure = CSC_MEASURE; static hold = 5000; static label = 'Cadence'; static silent = 'The cadence sensor did not answer. Turn the pedals, close other apps that use it and try again.';
   clear() { super.clear(); this.crank = new Crank(); this.speedOnly = false; }
   read(d) { const c = parseCsc(d); if (c) this.crank.add(c); this.speedOnly = !this.crank.last; }
   get cadence() { return this.fresh ? this.crank.at() : null; }
 }
 export class PowerMeter extends Sensor {
-  static service = CPS; static measure = CP_MEASURE; static hold = 3000; static label = 'Power meter'; static silent = 'The power meter did not answer. Turn the pedals, close other apps that use it and try again.';
+  static key = 'meter'; static service = CPS; static measure = CP_MEASURE; static hold = 3000; static label = 'Power meter'; static silent = 'The power meter did not answer. Turn the pedals, close other apps that use it and try again.';
   clear() { super.clear(); this.crank = new Crank(); this.w = 0; }
   read(d) { const o = parsePower(d); this.w = o.w; if (o.crank) this.crank.add(o.crank); }
   get cadence() { return this.fresh ? this.crank.at() : null; }

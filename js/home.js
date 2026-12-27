@@ -1,0 +1,34 @@
+// The way in: connect, pick a route, pick a ride. It stands on the loading picture, and comes back after each ride.
+import { t, tr } from './i18n.js';
+import { fmtTime } from './util.js';
+import { STAGES, STARTS, SENSORS } from './ui.js';
+const $ = i => document.getElementById(i);
+const ROUTES = [{ n: 'Gunung Jerai', d: 'Kedah, Malaysia', w: 'A flat run through the padi fields, then a steep forest climb to the summit.' }]; // one for now
+const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
+export class Home {
+  constructor(app, off) { this.app = app; this.off = off; this.on = false; this.step = 'link'; this.box = $('load'); this.sky = this.box.querySelector('.dusk'); this.box.addEventListener('click', e => this.tap(e)); this.box.addEventListener('change', e => { if (e.target.id === 'start') { this.app.ui.s.start = +e.target.value; this.app.ui.save(); } }); }
+  get linked() { return this.app.source.st === 'on'; }
+  // no step given: ask for the trainer first, unless it is already there
+  show(step) {
+    if (this.off || this.app.room) return this.menu(); clearTimeout(this.tm); this.on = true; this.app.ui.app.garage = false; this.box.classList.add('home'); this.box.hidden = false; this.box.style.opacity = 1; $('menu').hidden = true; $('pane').innerHTML = ''; this.app.ren.setAnimationLoop(null); // the picture hides the road: no need to draw it
+    this.go(step || (this.linked || this.app.trainer.st === 'linking' ? 'route' : 'link'));
+  }
+  hide() { if (!this.on && this.box.hidden) return; const was = this.on; this.on = false; this.box.style.opacity = 0; this.box.querySelector('main, div')?.remove(); this.tm = setTimeout(() => { this.box.hidden = true; }, 600); if (was) this.app.run(); }
+  menu(tab) { this.hide(); $('menu').hidden = false; if (tab) this.app.ui.go(tab); else this.app.ui.pane(); }
+  go(step) { this.step = step; this.draw(); this.box.scrollTop = 0; this.box.querySelector('h2')?.focus({ preventScroll: true }); }
+  draw() {
+    if (!this.on) return; const ui = this.app.ui, S = ui.s, k = this.step, R = this.app.road, back = to => `<button class="bk" data-h="${to}" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`; let h;
+    if (k === 'link') { const more = this.more || ['cad', 'meter'].some(s => this.app[s].st !== 'off'); h = `<h2 tabindex="-1">Connect your trainer</h2>${ui.links(more ? SENSORS : SENSORS.slice(0, 1))}${more ? '' : '<button class="ln" data-h="more">Cadence or power meter</button>'}<div class="ft"><button id="hGo" data-h="next"></button></div>`; }
+    else if (k === 'route') h = `<h2 tabindex="-1">Choose a route</h2>${ROUTES.map(r => `<button class="rt" data-h="ride"><b data-nt>${r.n}</b><small>${r.d}</small>${this.profile(R)}<span data-nt>${((STAGES.ride.b - STAGES.ride.a) / 1000).toFixed(1)} km · ${t('{n} m high', { n: Math.floor(R.at(12000).y).toLocaleString('en-GB') })}</span><small>${r.w}</small></button>`).join('')}`;
+    else { const free = S.mode === 'free', st = ui.stg; h = `<header>${back('route')}<h2 tabindex="-1" data-nt>${ROUTES[0].n}</h2></header><div class="opts">${Object.entries(STAGES).map(([k, s]) => `<button data-h="stage" data-v="${k}" aria-pressed="${!free && k === st}">${s.n}<small>${s.d}</small><em data-nt>${((s.b - s.a) / 1000).toFixed(1)} km${ui.best(k) ? `<br>${fmtTime(ui.best(k)).split('.')[0]}` : ''}</em></button>`).join('')}<button data-h="stage" data-v="free" aria-pressed="${free}">Free roam<small>No finish line. Ride up or down, and turn around any time.</small></button></div>${free ? `<label class="fr"><span>Start from</span><select id="start">${STARTS.map(([n], i) => `<option value="${i}" ${i === S.start ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}<button data-h="link" id="kit"><i></i><span id="kitT" data-nt role="status"></span><em id="kitE" data-nt></em></button><div class="ft"><button data-h="friends">Ride with friends</button><button class="pri" data-h="start">Ride</button></div>`; }
+    const D = this.box.querySelector('main, div') || this.box.appendChild(document.createElement('main')), M = document.createElement('main'); M.dataset.step = k; M.innerHTML = `<div class="hd"><h1>Kayuh</h1><p>Ride real roads from home on your smart trainer.</p></div><nav><span data-nt>${['en', 'ms'].map(l => `<button data-h="lang" data-v="${l}" aria-pressed="${S.lang === l}" aria-label="${l === 'en' ? 'English' : 'Bahasa Melayu'}">${l === 'en' ? 'EN' : 'BM'}</button>`).join('')}</span><button data-h="settings">${GEAR}<span>Settings</span></button></nav><section class="cd">${h}</section>`; D.replaceWith(M); tr(M); ui.trainer(); ui.sensors();
+  }
+  profile(R) { const a = R.s0, b = R.len, y = []; for (let i = 0; i <= 80; i++) y.push(R.at(a + (b - a) * i / 80).y); const hi = Math.max(...y); return `<svg class="pf" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60${y.map((v, i) => `L${i * 4} ${(58 - v / hi * 52).toFixed(1)}`).join('')}V60z"/></svg>`; }
+  sync() { const b = $('hGo'); if (!b) return; const on = this.linked; b.className = on ? 'pri' : ''; b.textContent = t(on ? 'Continue' : 'Skip for now'); } // something connected or dropped out
+  tap(e) {
+    if (!this.on) return; const A = this.app, ui = A.ui, k = e.target.closest('[data-k]'); if (k) { A.snd.click(); return ui.tapLink(k); } const b = e.target.closest('[data-h]'); if (!b) return; A.snd.click(); const h = b.dataset.h, v = b.dataset.v, S = ui.s;
+    if (h === 'more') { this.more = true; this.draw(); } else if (h === 'next') { if (ui.code) this.menu('Friends'); else this.go('route'); } else if (h === 'settings') this.menu('Trainer'); else if (h === 'friends') this.menu('Friends');
+    else if (h === 'lang') { S.lang = v; ui.save(); ui.relang(); } else if (h === 'stage') { const at = this.box.scrollTop; if (v === 'free') S.mode = 'free'; else { S.mode = 'ride'; S.rstage = v; } ui.save(); A.apply(); this.draw(); this.box.scrollTop = at; this.box.querySelector(`[data-v="${v}"]`)?.focus({ preventScroll: true }); }
+    else if (h === 'start') A.launch(); else this.go(h);
+  }
+}
