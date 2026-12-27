@@ -1,7 +1,7 @@
 // Boot, game loop, cameras, input, race logic.
 import * as THREE from 'three';
 import { clamp, lerp, damp, smooth, wrapPi, noiseTexture, fmtTime, noise, esc } from './util.js';
-import { G, Atmosphere, WX, fromForecast } from './atmos.js';
+import { G, Atmosphere, nightAt, WX, fromForecast } from './atmos.js';
 import { Road, Terrain, buildRoad, buildProps, ZONES } from './world.js';
 import { Flora } from './flora.js';
 import { Bezza, WR, FA, RA, TRACK } from './car.js';
@@ -212,6 +212,8 @@ class App {
     const K = this.keys, c = this.tc, i = { steer: 0, thr: 0, brk: 0, hb: false }; if (K.KeyA || K.ArrowLeft) i.steer += 1; if (K.KeyD || K.ArrowRight) i.steer -= 1; if (K.KeyW || K.ArrowUp) i.thr = 1; if (K.KeyS || K.ArrowDown) i.brk = 1; if (K.Space || c.h) i.hb = true; if (Math.abs(c.x) > .08) i.steer = -Math.sign(c.x) * Math.pow((Math.abs(c.x) - .08) / .92, 1.5); if (c.g) i.thr = 1; if (c.b) i.brk = 1;
     const g = [...(navigator.getGamepads?.() || [])].find(p => p?.connected && p.mapping === 'standard'); if (g) { const a = g.axes[0]; if (Math.abs(a) > .1) i.steer = -Math.sign(a) * Math.pow((Math.abs(a) - .1) / .9, 1.4); i.thr = Math.max(i.thr, g.buttons[7].value); i.brk = Math.max(i.brk, g.buttons[6].value); if (g.buttons[0].pressed) i.hb = true; const map = { 3: 'cam', 1: 'fsd', 2: 'drift', 8: 'reset', 9: 'pause' }; for (const b in map) { const p = g.buttons[b].pressed; if (p && !this['gb' + b]) this.action(map[b]); this['gb' + b] = p; } } return i;
   }
+  // night in the game turns every panel dark. The start page draws no road, so it works out the light by itself
+  theme(dark = nightAt(this.now()) > .55) { if (dark === this.dk) return; this.dk = dark; document.documentElement.classList.toggle('dark', dark); this.viz.theme(dark); }
   // ---- loop ----
   // A hidden tab draws nothing, but the ride goes on: a worker's timer moves it instead of the screen's
   shade() {
@@ -300,7 +302,7 @@ class App {
   layout() { const r = $('viz').getBoundingClientRect(); this.vr = r.width ? [r.left, r.top, r.width, r.height] : null; }
   draw(dt, drv, ins) {
     if (document.hidden && !this.wantShot) return; // nobody sees it; the photo at the finish is still taken
-    const ren = this.ren, v = this.v, h = innerHeight, S = this.ui.s; ren.info.reset(); const dark = this.atm.night > .55; if (dark !== this.dk) { this.dk = dark; document.documentElement.classList.toggle('dark', dark); this.viz.theme(dark); } const full = drv && this.camI === 5;
+    const ren = this.ren, v = this.v, h = innerHeight, S = this.ui.s; ren.info.reset(); this.theme(this.atm.night > .55); const dark = this.dk; const full = drv && this.camI === 5;
     if (drv && !this.ride) this.viz.update(v, this.ap, this.traffic, v.y, S.color, this.t, this.camI !== 1 || true, full); else this.viz.world.visible = false; this.viz.wm.uniforms.op.value = lerp(1, .5, this.atm.night); this.viz.wm.uniforms.gain.value = lerp(1.6, .5, this.atm.night);
     if (ins) { this.fc2 = (this.fc2 || 0) + 1; if (this.fc2 % 2) this.car.drawCluster({ rpm: v.rpm, kmh: Math.abs(v.vx) * 3.6, gear: this.gearTxt(), alt: v.y, temp: this.temp(v.y), fsd: this.ap.on, drift: this.drift, left: this.sigL, right: this.sigR, t: this.t, low: this.low }); else this.viz.renderTo(ren, this.scrRT); }
     if (ins && this.q.mir && (this.mf = (this.mf || 0) + 1) % this.q.mir === 1) { const c = this.rc, b = this.car.body.matrixWorld; c.position.set(0, 1.18, -1.9).applyMatrix4(b); c.quaternion.setFromRotationMatrix(b); c.updateMatrixWorld(); const cut = G.uCut.value.w; G.uCut.value.w = 0; ren.shadowMap.autoUpdate = false; ren.setRenderTarget(this.rearRT); ren.clear(); ren.render(this.sc, c); ren.setRenderTarget(null); ren.shadowMap.autoUpdate = true; G.uCut.value.w = cut; }

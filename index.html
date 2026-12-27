@@ -10,6 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kayuh.aidaya.my/">
 <meta property="og:image" content="https://kayuh.aidaya.my/icons/kayuh-512.png">
+<script>/* dark from the first moment if it is night in the game; main.js takes over once it runs */try{const S=JSON.parse(localStorage.getItem('ridejerai.v1'))||{},d=new Date(Date.now()+288e5),n=(d-Date.UTC(d.getUTCFullYear(),0,1))/864e5,b=(n-81)*.01726,h=(S.live===false?S.hour??8:d/36e5%24)-8+100.446/15+(9.87*Math.sin(2*b)-7.53*Math.cos(b)-1.5*Math.sin(b))/60,c=-.4093*Math.cos((n+10)*.01721),e=Math.asin(.1013*Math.sin(c)+.9949*Math.cos(c)*Math.cos((h-12)*.2618))*57.3;if(e<-1.3)document.documentElement.classList.add('dark')}catch{}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0d1013">
 <meta name="mobile-web-app-capable" content="yes">
@@ -20,13 +21,13 @@
 <link rel="apple-touch-icon" href="icons/kayuh-180.png">
 <link rel="icon" type="image/png" href="icons/kayuh-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=a4ce8e0d">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","./js/atmos.js":"./js/atmos.js?v=a4ce8e0d","./js/audio.js":"./js/audio.js?v=a4ce8e0d","./js/bike.js":"./js/bike.js?v=a4ce8e0d","./js/car.js":"./js/car.js?v=a4ce8e0d","./js/drift.js":"./js/drift.js?v=a4ce8e0d","./js/driver.js":"./js/driver.js?v=a4ce8e0d","./js/engine.js":"./js/engine.js?v=a4ce8e0d","./js/flora.js":"./js/flora.js?v=a4ce8e0d","./js/fsd.js":"./js/fsd.js?v=a4ce8e0d","./js/full.js":"./js/full.js?v=a4ce8e0d","./js/fx.js":"./js/fx.js?v=a4ce8e0d","./js/strava.js":"./js/strava.js?v=a4ce8e0d","./js/sensors.js":"./js/sensors.js?v=a4ce8e0d","./js/i18n.js":"./js/i18n.js?v=a4ce8e0d","./js/log.js":"./js/log.js?v=a4ce8e0d","./js/main.js":"./js/main.js?v=a4ce8e0d","./js/home.js":"./js/home.js?v=a4ce8e0d","./js/map.js":"./js/map.js?v=a4ce8e0d","./js/clock.js":"./js/clock.js?v=a4ce8e0d","./js/net.js":"./js/net.js?v=a4ce8e0d","./js/riders.js":"./js/riders.js?v=a4ce8e0d","./js/music.js":"./js/music.js?v=a4ce8e0d","./js/names.js":"./js/names.js?v=a4ce8e0d","./js/physics.js":"./js/physics.js?v=a4ce8e0d","./js/coach.js":"./js/coach.js?v=a4ce8e0d","./js/ride.js":"./js/ride.js?v=a4ce8e0d","./js/rider.js":"./js/rider.js?v=a4ce8e0d","./js/roast.js":"./js/roast.js?v=a4ce8e0d","./js/sculpt.js":"./js/sculpt.js?v=a4ce8e0d","./js/trainer.js":"./js/trainer.js?v=a4ce8e0d","./js/ui.js":"./js/ui.js?v=a4ce8e0d","./js/util.js":"./js/util.js?v=a4ce8e0d","./js/world.js":"./js/world.js?v=a4ce8e0d"}}</script>
+<link rel="stylesheet" href="style.css?v=09cb77c8">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","./js/atmos.js":"./js/atmos.js?v=09cb77c8","./js/audio.js":"./js/audio.js?v=09cb77c8","./js/bike.js":"./js/bike.js?v=09cb77c8","./js/car.js":"./js/car.js?v=09cb77c8","./js/drift.js":"./js/drift.js?v=09cb77c8","./js/driver.js":"./js/driver.js?v=09cb77c8","./js/engine.js":"./js/engine.js?v=09cb77c8","./js/flora.js":"./js/flora.js?v=09cb77c8","./js/fsd.js":"./js/fsd.js?v=09cb77c8","./js/full.js":"./js/full.js?v=09cb77c8","./js/fx.js":"./js/fx.js?v=09cb77c8","./js/strava.js":"./js/strava.js?v=09cb77c8","./js/sensors.js":"./js/sensors.js?v=09cb77c8","./js/i18n.js":"./js/i18n.js?v=09cb77c8","./js/log.js":"./js/log.js?v=09cb77c8","./js/main.js":"./js/main.js?v=09cb77c8","./js/home.js":"./js/home.js?v=09cb77c8","./js/map.js":"./js/map.js?v=09cb77c8","./js/clock.js":"./js/clock.js?v=09cb77c8","./js/net.js":"./js/net.js?v=09cb77c8","./js/riders.js":"./js/riders.js?v=09cb77c8","./js/music.js":"./js/music.js?v=09cb77c8","./js/names.js":"./js/names.js?v=09cb77c8","./js/physics.js":"./js/physics.js?v=09cb77c8","./js/coach.js":"./js/coach.js?v=09cb77c8","./js/ride.js":"./js/ride.js?v=09cb77c8","./js/rider.js":"./js/rider.js?v=09cb77c8","./js/roast.js":"./js/roast.js?v=09cb77c8","./js/sculpt.js":"./js/sculpt.js?v=09cb77c8","./js/trainer.js":"./js/trainer.js?v=09cb77c8","./js/ui.js":"./js/ui.js?v=09cb77c8","./js/util.js":"./js/util.js?v=09cb77c8","./js/world.js":"./js/world.js?v=09cb77c8"}}</script>
 </head>
 <body>
 <canvas id="view" aria-label="3D view of the road"></canvas>
 
-<div id="load"><img class="bg" src="img/landing.webp?v=1" alt="" width="2048" height="1152" fetchpriority="high"><div><h1>Kayuh</h1><p>Ride real roads from home on your smart trainer.</p><div class="bar"><i id="lb"></i></div><p id="lt" data-nt role="status">Starting…</p></div></div>
+<div id="load"><span class="bg" aria-hidden="true"></span><div><h1>Kayuh</h1><p>Ride real roads from home on your smart trainer.</p><div class="bar"><i id="lb"></i></div><p id="lt" data-nt role="status">Starting…</p></div></div>
 
 <section id="menu" hidden>
   <header><div id="lang" data-nt><button data-l="en" aria-label="English">EN</button><button data-l="ms" aria-label="Bahasa Melayu">BM</button></div><button id="homeB"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Routes</span></button><h1>Kayuh</h1><p id="now" data-nt></p></header>
@@ -55,6 +56,6 @@
 </div>
 
 <div id="modal" hidden><div class="box" role="dialog" aria-modal="true"></div></div>
-<script type="module" src="js/main.js?v=a4ce8e0d"></script>
+<script type="module" src="js/main.js?v=09cb77c8"></script>
 </body>
 </html>

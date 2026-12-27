@@ -66,7 +66,7 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 - three.js from cdn.jsdelivr.net and the Figtree font from Google Fonts
 - Live weather from api.open-meteo.com. Without it the game uses the forecast saved in `data/weather.json`, then typical weather for the month.
 - Rooms: `0.peerjs.com` for introductions, plus Google's STUN server and PeerJS's relays. Only used after someone creates or joins a room.
-- Ride coach: 20 spoken lines in Malaysian English, Malay and Cantonese, in `audio/coach`. The voice was generated with ElevenLabs. The menu music (`audio/menu.mp3`) and the picture behind the start page (`img/landing.webp`) were generated there too; the picture shows an imagined mountain in the style of Kedah, not a photo of Gunung Jerai. The lines and when each may be heard are in `js/coach.js`.
+- Ride coach: 20 spoken lines in Malaysian English, Malay and Cantonese, in `audio/coach`. The voice was generated with ElevenLabs. The menu music (`audio/menu.mp3`) and the picture behind the start page (`img/landing.webp`, and `img/landing-night.webp` made from it) were generated there too; the picture shows an imagined mountain in the style of Kedah, not a photo of Gunung Jerai. The lines and when each may be heard are in `js/coach.js`.
 
 ## Automatic upload to Strava
 

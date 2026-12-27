@@ -118,6 +118,8 @@ const KEY = [ // elevation deg, zenith, horizon, sun colour, sun intensity, hemi
 
 // Sun shadows cover a box around the car. Fade them out at its edge, not along a hard line.
 THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replaceAll('return mix( 1.0, shadow, shadowIntensity );', 'vec2 fe_=abs(shadowCoord.xy-.5); return mix( 1.0, shadow, shadowIntensity*(1.-smoothstep(.38,.495,max(fe_.x,fe_.y))) );');
+const nightOf = el => smooth(3, -5, el);
+export const nightAt = ms => nightOf(Math.asin(sunAt(ms).y) * 57.2958); // 0 by day, 1 by night
 export class Atmosphere {
   constructor(scene, renderer, noiseTex, q) {
     this.scene = scene; this.renderer = renderer; this.q = q; G.uNoise.value = noiseTex;
@@ -182,7 +184,7 @@ export class Atmosphere {
     G.uTime.value += dt; G.uWind.value = c.wind; G.uWet.value = this.wet; G.lampW.value.x = lerp(.38, .07, this.wet);
     this.dir.copy(sunAt(ms)); const el = Math.asin(this.dir.y) * 57.2958; this.elev = el;
     let i = 0; while (i < KEY.length - 2 && el > KEY[i + 1][0]) i++;
-    const a = KEY[i], b = KEY[i + 1], f = clamp((el - a[0]) / (b[0] - a[0])), ov = smooth(.55, 1, c.cover) * .92, night = smooth(-3, -12, el); this.night = smooth(3, -5, el); this.nightSky = night;
+    const a = KEY[i], b = KEY[i + 1], f = clamp((el - a[0]) / (b[0] - a[0])), ov = smooth(.55, 1, c.cover) * .92, night = smooth(-3, -12, el); this.night = nightOf(el); this.nightSky = night;
     this.zen.lerpColors(a[1], b[1], f); this.hor.lerpColors(a[2], b[2], f); this.sunC.lerpColors(a[3], b[3], f);
     const lum = (this.zen.r * .2 + this.zen.g * .7 + this.zen.b * .1) * .5 + (this.hor.r * .2 + this.hor.g * .7 + this.hor.b * .1) * .55, gr = new THREE.Color(lum * .93, lum * .98, lum * 1.05).multiplyScalar(1 - .35 * c.rain);
     this.zen.lerp(gr, ov); this.hor.lerp(gr.clone().multiplyScalar(1.15), ov);

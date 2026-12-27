@@ -11,10 +11,10 @@ export class Home {
   get linked() { return this.app.source.st === 'on'; }
   // no step given: ask for the trainer first, unless it is already there
   show(step) {
-    if (this.off || this.app.room) return this.menu(); clearTimeout(this.tm); this.on = true; this.app.ui.app.garage = false; this.box.classList.add('home'); this.box.hidden = false; this.box.style.opacity = 1; $('menu').hidden = true; $('pane').innerHTML = ''; this.app.ren.setAnimationLoop(null); // the picture hides the road: no need to draw it
+    if (this.off || this.app.room) return this.menu(); clearTimeout(this.tm); this.on = true; this.app.theme(); clearInterval(this.sun); this.sun = setInterval(() => this.app.theme(), 20000); this.app.ui.app.garage = false; this.box.classList.add('home'); this.box.hidden = false; this.box.style.opacity = 1; $('menu').hidden = true; $('pane').innerHTML = ''; this.app.ren.setAnimationLoop(null); // the picture hides the road: no need to draw it
     this.go(step || (this.linked || this.app.trainer.st === 'linking' ? 'route' : 'link'));
   }
-  hide() { if (!this.on && this.box.hidden) return; const was = this.on; this.on = false; this.box.style.opacity = 0; this.box.querySelector('main, div')?.remove(); this.tm = setTimeout(() => { this.box.hidden = true; }, 600); if (was) this.app.run(); }
+  hide() { if (!this.on && this.box.hidden) return; const was = this.on; this.on = false; clearInterval(this.sun); this.box.style.opacity = 0; this.box.querySelector('main, div')?.remove(); this.tm = setTimeout(() => { this.box.hidden = true; }, 600); if (was) this.app.run(); }
   menu(tab) { this.hide(); $('menu').hidden = false; if (tab) this.app.ui.go(tab); else this.app.ui.pane(); }
   go(step) { this.step = step; this.draw(); this.box.querySelector('h2')?.focus({ preventScroll: true }); }
   draw() {
