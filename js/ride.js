@@ -6,7 +6,7 @@ export const LANE = -2;
 const HALT = 5.3 / 3.6, DOWN = .8; // slower than this without pedalling, the rider brakes and steps down at once: DOWN seconds later the foot is on the road and the bike has stopped
 const LEAN = .35, BRAKE = 3; // sideways g the rider accepts in bends; m/s² on the brakes. LANE: metres left of the centre line
 export class Ride {
-  constructor(road) { this.lane = LANE; this.road = road; this.o = {}; this.reset(); }
+  constructor(road) { this.lane = LANE; this.road = road; this.o = {}; this.q = {}; this.reset(); }
   reset(dir = 1) { this.dir = dir; this.crank = READY; this.rpm = 0; this.seat = 0; this.still = 1; this.gone = 0; this.out = 0; this.up = this.low = this.climb = false; this.hill = this.push = this.pace = this.idle = this.dip = 0; this.halt = true; this.w0 = this.c0 = this.soft = this.cad = 0; this.t0 = false; this.heard = false; this.wf = this.base = this.hard = this.held = this.rest = 0; this.m = 0; this.roll = 0; this.kJ = 0; this.t = 0; this.w = 0; this.gain = 0; this.ref = null; }
   // the speed that still lets the rider slow down for every bend ahead
   limit(s, v) { const R = this.road, end = Math.max(0, this.dir > 0 ? R.len - 3 - s : s - R.s0 - 2); let m = Math.sqrt(2 * BRAKE * end); const far = v * v / (2 * BRAKE) + 6; for (let d = 0; d <= far; d += 3) { const k = Math.abs(this.road.at(clamp(s + this.dir * d, this.road.s0, this.road.len), this.o).k); m = Math.min(m, Math.sqrt(LEAN * g / Math.max(k, 1e-4) + 2 * BRAKE * d)); } return m; }
@@ -23,8 +23,8 @@ export class Ride {
       const push = r.stop ? 0 : r.w * DRIVE / Math.max(u, .4), hold = r.kg * g * (Math.sin(a) + CRR * Math.cos(a)) + .5 * RHO * CDA * u * u; let f = (push - hold) / r.kg; if (r.stop) f = Math.min(f, -2.5); else if (this.halt) f = Math.min(f, -HALT / DOWN);
       u = Math.max(0, u + f * h); if (u > lim) u = Math.max(lim, u - (BRAKE + Math.max(0, f)) * h); s += D * u * h; this.m += u * h;
     }
-    s = clamp(s, R.s0 + 2, R.len - 3); v.ax = (u - v.vx) / dt; v.vx = u; v.s = s; v.d = damp(v.d, this.lane * D, .8, dt); const p = R.at(s, this.o); v.x = p.x - p.tz * v.d; v.z = p.z + p.tx * v.d; v.yaw = Math.atan2(p.tx * D, p.tz * D); v.y = R.height(s, v.d); this.climbed(R.height(s, 0));
-    v.along = D; v.gradF = p.g * D; v.gradL = 0; v.gp = Math.atan(p.g * D); v.pitch = -v.gp; v.steer = -p.k * D; this.roll = damp(this.roll, Math.atan(u * u * p.k * D / g), 5, dt); v.roll = this.roll;
+    s = clamp(s, R.s0 + 2, R.len - 3); v.ax = (u - v.vx) / dt; v.vx = u; v.s = s; v.d = damp(v.d, this.lane * D, .8, dt); const p = R.at(s, this.o); v.x = p.x - p.tz * v.d; v.z = p.z + p.tx * v.d; v.yaw = Math.atan2(p.tx * D, p.tz * D); const q = R.wheels(v.x, v.z, p.tx * D, p.tz * D, s, this.q); v.y = q.y; this.climbed(R.height(s, 0));
+    v.along = D; v.gradF = p.g * D; v.gradL = 0; v.gp = Math.atan(p.g * D); v.pitch = -v.gp; v.tilt = -Math.atan(q.g); v.steer = -p.k * D; this.roll = damp(this.roll, Math.atan(u * u * p.k * D / g), 5, dt); v.roll = this.roll;
     // The legs turn at the measured cadence. A trainer's cadence can read 0 for seconds after setting off, and the first T200 sends none: until one is heard, power or a wheel picking up speed
     // turns them at a believable rate. Once heard, 0 means coasting, even if some watts linger, unless the power climbs again
     if (c > 5) { this.heard = true; this.dip = r.w; } else if (r.w <= 5 || r.w > this.dip + 15) this.heard = false; else this.dip = Math.min(this.dip, r.w);

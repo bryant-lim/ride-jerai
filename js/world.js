@@ -8,6 +8,7 @@ import { DOWN_END, past, view } from './routes.js';
 import { clockTower, lake, lakeMask } from './sights.js';
 
 export const LIFT = .02;
+const REAR = -.48, FRONT = .52; // metres from the middle of a bike to its axles
 export class Road {
   constructor(d, R) { // R: this road's entry in routes.js
     const run = ([o, b]) => { const D = i16(b, 1), A = new Float32Array(D.length + 1); let v = Math.round(o * 100); A[0] = v / 100; for (let i = 0; i < D.length; i++) A[i + 1] = (v += D[i]) / 100; return A; }; // a wide road comes as steps in centimetres
@@ -49,6 +50,10 @@ export class Road {
     const d = lerp(lat(i), lat(i + 1), t), E = this.rows; if (E) { const vx = (k, j) => { const e = E[k * 7 + j]; return [X[k] - TZ[k] * e, hy(k, e), Z[k] + TX[k] * e]; }; let j = 0; while (j < 5 && lerp(E[i * 7 + j + 1], E[i * 7 + j + 8], t) < d) j++;
       for (const q2 of [j, j - 1, j + 1]) { if (q2 < 0 || q2 > 5) continue; const A = vx(i, q2), B = vx(i, q2 + 1), C = vx(i + 1, q2), D = vx(i + 1, q2 + 1); for (const [P, Q, R] of [[A, B, C], [B, D, C]]) { const m = (Q[2] - R[2]) * (P[0] - R[0]) + (R[0] - Q[0]) * (P[2] - R[2]), u = ((Q[2] - R[2]) * (x - R[0]) + (R[0] - Q[0]) * (z - R[2])) / m, w = ((R[2] - P[2]) * (x - R[0]) + (P[0] - R[0]) * (z - R[2])) / m; if (u >= -1e-4 && w >= -1e-4 && u + w <= 1.0001) return u * P[1] + w * Q[1] + (1 - u - w) * R[1] + LIFT; } } }
     return lerp(hy(i, d), hy(i + 1, d), t) + LIFT;
+  }
+  // rest a bike on both wheels, on the road as it is drawn: height under its middle, and how steeply it stands. (tx, tz): where it points
+  wheels(x, z, tx, tz, hint, o = {}) {
+    let c = 1; for (let i = 0; i < 2; i++) { const f = this.surf(x + tx * FRONT * c, z + tz * FRONT * c, hint), r = this.surf(x + tx * REAR * c, z + tz * REAR * c, hint); o.g = (f - r) / ((FRONT - REAR) * c); o.y = r - REAR * c * o.g; c = 1 / Math.hypot(1, o.g); } return o;
   }
   // rest a car on its four contact patches: body plane plus what each wheel must travel
   stance(x, z, yaw, hint, f, r, t, o = { w: [0, 0, 0, 0] }) {

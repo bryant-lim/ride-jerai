@@ -8,7 +8,7 @@ export const LINES = [-1.95, -1.4, -2.5, -.85, -3.05, -.3]; // metres left of th
 const F = { down: 1, light: 2 }, G = 9.81, TURN = 2 * Math.PI, SEEN = 420, FINE = 55, QUIET = 2500; // metres: how far a rider is drawn, and how far with every small part; ms of silence before a rider stands still
 const r2 = (v, k = 100) => Math.round(v * k) / k, wrap = a => (a % TURN + TURN) % TURN;
 export class Riders {
-  constructor(road, scene, atm, box) { Object.assign(this, { road, scene, atm, box }); this.all = []; this.spare = []; this.w = new THREE.Vector3(); this.o = {}; }
+  constructor(road, scene, atm, box) { Object.assign(this, { road, scene, atm, box }); this.all = []; this.spare = []; this.w = new THREE.Vector3(); this.o = {}; this.q = {}; }
   make() { const b = new Bike(false, true), small = []; b.group.visible = false; b.group.traverse(e => { if (!e.isMesh) return; e.receiveShadow = false; const g = e.geometry; if ((g.index ? g.index.count : g.attributes.position.count) < 2100) { small.push(e); e.castShadow = false; } }); this.scene.add(b.group); this.atm.useEnv(...b.mats()); return { b, small }; }
   warm() { if (!this.spare.length && !this.all.length) this.spare.push(this.make()); } // the first one takes a moment to build: do that in the menu
   // keep one bike per rider on the road; players: [{ id, slot, nick, color }]
@@ -34,8 +34,8 @@ export class Riders {
       const p = c.p; if (!p) continue; c.away = now - c.at > QUIET; const [s, a] = this.ahead(p, now), k = Math.exp(-5 * dt), D = p[9] & F.down ? -1 : 1, B = c.b.group; c.err *= k; c.turn *= k; c.u = c.away ? 0 : p[3];
       c.s = clamp(s + c.err, R.s0 + 1, R.len - 1); c.crank = a + c.turn; c.d = damp(c.d, p[2], 3, dt); c.dir = D; c.w = damp(c.w, c.away ? 0 : p[6], 3, dt); c.gone = p[7] > 0 ? c.gone + c.u * dt : 0; R.at(c.s, o); const far = Math.abs(c.s - v.s);
       B.visible = far < SEEN; if (!B.visible) continue; const near = far < FINE; if (near !== c.near) { c.near = near; for (const e of c.small) e.visible = near; }
-      B.position.set(o.x - o.tz * c.d, R.height(c.s, c.d), o.z + o.tx * c.d); c.roll = damp(c.roll, Math.atan(c.u * c.u * o.k * D / G), 5, dt); c.push = damp(c.push, p[5] > 5 && !c.away ? clamp(.35 + c.w / 260, .35, 1.5) * smooth(5, 40, p[5]) : 0, 3, dt);
-      if (near || (c.skip = !c.skip)) c.lean = c.b.pose(c.crank, c.s * D, { m: p[7], out: p[8], load: c.push, t: t + c.id * 1.7, gone: c.gone, look: clamp(-o.k * D * 4, -.3, .3) }); B.rotation.set(Math.atan(-o.g * D), Math.atan2(o.tx * D, o.tz * D), c.roll - (c.lean || 0)); c.b.lights(!!(p[9] & F.light), t + c.id * .37);
+      const X = o.x - o.tz * c.d, Z = o.z + o.tx * c.d, q = R.wheels(X, Z, o.tx * D, o.tz * D, c.s, this.q); B.position.set(X, q.y, Z); c.roll = damp(c.roll, Math.atan(c.u * c.u * o.k * D / G), 5, dt); c.push = damp(c.push, p[5] > 5 && !c.away ? clamp(.35 + c.w / 260, .35, 1.5) * smooth(5, 40, p[5]) : 0, 3, dt);
+      if (near || (c.skip = !c.skip)) c.lean = c.b.pose(c.crank, c.s * D, { m: p[7], out: p[8], load: c.push, t: t + c.id * 1.7, gone: c.gone, look: clamp(-o.k * D * 4, -.3, .3) }); B.rotation.set(-Math.atan(q.g), Math.atan2(o.tx * D, o.tz * D), c.roll - (c.lean || 0)); c.b.lights(!!(p[9] & F.light), t + c.id * .37);
     }
   }
   tags(cam, w, h, show, dt) { // name and watts float above each rider
