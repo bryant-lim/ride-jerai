@@ -3,9 +3,11 @@ const el = document.documentElement, app = navigator.standalone === true || matc
 const ask = el.requestFullscreen || el.webkitRequestFullscreen, can = !!ask && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), now = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 export const fullMode = app ? '' : can ? 'tap' : ios && window.top === window ? 'icon' : '';
 const label = () => now() ? 'Exit full screen' : 'Full screen';
-export const fullButton = a => fullMode ? `<button data-full ${a || ''}>${label()}</button>` : '';
+const icon = () => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${now() ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}"/></svg>`;
+export const fullButton = a => fullMode ? `<button data-full ${a || ''}>${label()}</button>` : ''; // in words, for the pause and room menus
+export const fullIcon = a => fullMode ? `<button data-full="icon" aria-label="${label()}" ${a || ''}>${icon()}</button>` : ''; // four corners; the name shows on hover
 export function fullTap(ui) {
   if (fullMode === 'tap') { try { const p = now() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : ask.call(el, { navigationUI: 'hide' }); p?.catch?.(() => {}); } catch { /* the browser refused: stay as we are */ } return; }
   const back = ui.app.paused; ui.modal(`<h2>Play full screen</h2><p>iPhone hides the browser bars only for games opened from the Home Screen.</p><ol class="steps"><li>Tap the Share button <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg> in your browser.</li><li>Choose Add to Home Screen. You may need to scroll down to find it.</li><li>Open Kayuh from its new icon.</li></ol><p class="note">Opened this link inside WhatsApp or Facebook? Open it in Safari first.</p><p class="note">Your rider name and best times may start fresh there.</p><div class="btns" style="grid-template-columns:1fr"><button data-m="x" class="pri">Got it</button></div>`, () => { ui.close(); if (back) { ui.app.paused = false; ui.app.pause(); } });
 }
-if (fullMode) for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { for (const b of document.querySelectorAll('[data-full]')) { b.textContent = label(); } });
+if (fullMode) for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { for (const b of document.querySelectorAll('[data-full]')) { if (b.dataset.full === 'icon') { b.innerHTML = icon(); b.setAttribute('aria-label', label()); } else b.textContent = label(); } });
