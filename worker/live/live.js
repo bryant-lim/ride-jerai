@@ -40,6 +40,7 @@ export class Live extends DurableObject {
     } else if (m.k === 'stop') this.stop(a, now);
     else if (m.k === 'room' && a.hi) this.add('room');
     else if (m.k === 'group' && a.hi && m.n >= 2) { this.add('group'); this.add('grouped', Math.min(6, Math.round(m.n))); }
+    else if (m.k === 'trainer' && a.hi && ['on', 'no', 'up', 'flat'].includes(m.r) && /^[A-Za-z0-9 -]{2,30}$/.test(m.n || '')) this.add(`t:${m.r}:${this.sql.exec("SELECT COUNT(DISTINCT k) c FROM n WHERE k LIKE 't:%'").one().c < 300 ? m.n : 'Other'}`); // brand and model; connected, failed, takes the slope or not
     ws.serializeAttachment(a);
   }
   stop(a, t) { if (a.ride) { this.add(a.t ? 'secs' : 'looked', (t - a.ride) / 1000); a.ride = 0; } }

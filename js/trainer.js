@@ -43,7 +43,7 @@ export class Trainer {
     if (taken(dev, this)) return this.state('off', TAKEN);
     const run = ++this.run; this.dev = dev; this.name = dev.name || 'Trainer'; this.state('linking');
     dev.ongattserverdisconnected = () => this.dropped();
-    try { await this.open(run); remember('trainer', { id: dev.id, name: dev.name || '', auto: true }); } catch (e) { console.warn('trainer', e); if (run !== this.run) return; /* cancelled: a newer attempt decides */ this.disconnect(true); this.state('off', 'The trainer did not answer. Close other apps that use it, spin the pedals and try again.'); }
+    try { await this.open(run); remember('trainer', { id: dev.id, name: dev.name || '', auto: true }); this.tell?.('on'); } catch (e) { console.warn('trainer', e); if (run !== this.run) return; /* cancelled: a newer attempt decides */ if (!old) this.tell?.('no'); /* one from an earlier visit may just be asleep */ this.disconnect(true); this.state('off', 'The trainer did not answer. Close other apps that use it, spin the pedals and try again.'); }
   }
   async open(run) {
     const S = await reach(this.dev); if (run !== this.run) throw new Error('cancelled'); this.clear(); this.ctl = null; this.control = false; this.q = Promise.resolve();
