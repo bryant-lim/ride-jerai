@@ -8,7 +8,9 @@ const un64 = s => { const t = atob(s), b = new Uint8Array(t.length); for (let i 
 
 export const rides = () => { try { return JSON.parse(localStorage.getItem(LIST)) || []; } catch { return []; } };
 const setRides = l => localStorage.setItem(LIST, JSON.stringify(l));
-export const rideRows = id => { try { return un64(localStorage.getItem(DATA + id)); } catch { return null; } };
+export const rideRaw = id => { try { return localStorage.getItem(DATA + id); } catch { return null; } }; // as kept
+export const rowsOf = s => { try { const a = un64(s); return a.length && a.length % COLS === 0 ? a : null; } catch { return null; } };
+export const rideRows = id => { const s = rideRaw(id); return s ? rowsOf(s) : null; };
 export function dropRide(id) { try { setRides(rides().filter(r => r.id !== id)); localStorage.removeItem(DATA + id); } catch { } }
 export function noteRide(id, o) { try { setRides(rides().map(r => r.id === id ? { ...r, ...o } : r)); } catch { } }
 export const markSaved = id => noteRide(id, { saved: true });

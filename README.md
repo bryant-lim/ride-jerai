@@ -82,6 +82,21 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 - Rooms: `0.peerjs.com` for introductions, plus Google's STUN server and PeerJS's relays. Only used after someone creates or joins a room.
 - Ride coach: 20 spoken lines in Malaysian English, Malay and Cantonese, in `audio/coach`. The voice was generated with ElevenLabs. The menu music (`audio/menu.mp3`) and the three drone views behind the start page (`img/fraser.webp`, `perez.webp` and `jerai.webp`, with the `-night` ones made from them) were generated there too; they show imagined scenes in the style of each place, not photos of it. The lines and when each may be heard are in `js/coach.js`.
 
+## Sign in with Google (optional)
+
+Riders can sign in or carry on as a guest. Signed in, their settings, best times and last 300 rides follow them to any device. Guests keep everything in their own browser. The server is `worker/account/account.js`, a Cloudflare Worker with a D1 database. Until it is set up, the game shows no sign-in.
+
+1. **Google:** in the OAuth client (type *Web application*), add `https://kayuh.aidaya.my` under *Authorized JavaScript origins*. No redirect address and no client secret are needed.
+2. **Cloudflare:** put the client ID (public) in `worker/account/wrangler.toml`. Then, in the `worker/account` folder:
+
+   ```bash
+   npx wrangler deploy
+   ```
+
+   For a new database, first run `npx wrangler d1 create kayuh`, put its ID in the same file, and run `npx wrangler d1 execute kayuh --remote --file schema.sql`.
+
+No email address is stored. A rider can delete everything online in **Settings**, **Personal**.
+
 ## Automatic upload to Strava
 
 The game works without this. To turn it on, set up the small server in `worker/` once. It keeps the app's secret out of the public page and stores nothing itself.
