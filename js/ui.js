@@ -26,7 +26,7 @@ const NEEDS = `<h3>What you need to ride</h3>${list([
   ['Trainer', 'A Bluetooth smart trainer. Tested only on the Magene T200 so far.'],
   ['Internet', 'Needed to load the game. The first visit downloads less than 10 MB.']])}
   <h3>If it lags</h3><p class="note">Open Controls, set Graphics quality to Low, then reload the page. Close other tabs and apps, and keep a laptop plugged in.</p>
-  <p class="note">Hosting a group ride needs a bit more. See the Group ride tab.</p><p class="note">These are estimates, not yet tested on every device.</p>`;
+  <p class="note">Hosting a group ride needs a bit more. See the Group ride tab.</p><p class="note">These are estimates, not yet tested on every device.</p><p class="lg"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a><a href="terms.html" target="_blank" rel="noopener">Terms of service</a></p>`;
 const HOST = `<h3>To host a room</h3>${list([
   ['Device', 'Recommended: a laptop or desktop with 8 cores and 8 GB RAM. A phone can host, but may lag with a full room.'],
   ['Internet', 'Recommended: at least 5 Mbit/s upload, with any VPN off.'],
