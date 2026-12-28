@@ -1,6 +1,6 @@
 # Kayuh
 
-Ride real roads from home on a Bluetooth smart trainer such as the Magene T200. English and Bahasa Melayu. Three routes:
+Ride real roads from home on a Bluetooth smart trainer such as the Magene T200. In English; add `?bm` to the address to bring back the Bahasa Melayu switch. Three routes:
 
 - **Gunung Jerai**, Kedah: 5 km of flat road, then the real 12 km climb to 1,177 m.
 - **Fraser's Hill**, Selangor and Pahang: 36.6 km from Kuala Kubu Bharu, past the Selangor Dam lake and The Gap, to the clock tower.

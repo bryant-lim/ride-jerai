@@ -1,5 +1,6 @@
 // English is the source text; Bahasa Melayu comes from this table.
 export let lang = 'en';
+export const BM = new URLSearchParams(globalThis.location?.search).has('bm'); // English only for now; ?bm brings the language buttons back
 export const setLang = l => { lang = l === 'ms' ? 'ms' : 'en'; document.documentElement.lang = lang; };
 const MS = {
   Drive: 'Pandu', Garage: 'Garaj', Sky: 'Langit', Controls: 'Kawalan', Mode: 'Mod', 'Time trial': 'Lumba masa', 'Free roam': 'Kayuh bebas', Downhill: 'Turun bukit', 'Finish line': 'Garisan penamat', 'Full descent': 'Turun penuh', 'Summit plunge': 'Junam puncak', 'Hutan descent': 'Turun hutan', 'The summit to Guar Chempedak': 'Puncak ke Guar Chempedak', 'Summit to the resort, steepest grades': 'Puncak ke resort, cerun paling curam', 'The forestry museum to Tangga Kenari': 'Muzium Perhutanan ke Tangga Kenari', Stage: 'Peringkat', 'Full climb': 'Pendakian penuh', 'Forest sprint': 'Pecut hutan', 'Summit sprint': 'Pecut puncak',
