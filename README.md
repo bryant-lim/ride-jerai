@@ -1,12 +1,13 @@
 # Kayuh
 
-Ride real roads from home on a Bluetooth smart trainer such as the Magene T200. Three routes:
+Ride real roads from home on a Bluetooth smart trainer such as the Magene T200. Four routes:
 
 - **Gunung Jerai**, Kedah: 5 km of flat road, then the real 12 km climb to 1,177 m.
 - **Fraser's Hill**, Selangor and Pahang: 36.6 km from Kuala Kubu Bharu, past the Selangor Dam lake and The Gap, to the clock tower.
 - **Hulu Langat Series**, Selangor and Negeri Sembilan: Bukit Hantu, Genting Perez, Kongkoi, Chennah and back. 11 rides on two roads:
   - **Hantu – Perez – Kongkoi**: 37 km of rolling rainforest road from Batu 14 Hulu Langat over Bukit Hantu and Genting Perez to Kampung Kongkoi, one way, the other way, or one climb.
   - **Kongkoi – Chennah – Perez**: from Kampung Kongkoi to Kampung Chennah, round through Kampung Puom to Kongkoi again (27 km), then 13 km over the hills to Genting Perez.
+- **Dragon Back**, Selangor: a 19.4 km loop round Bukit Cerakah from Puncak Alam, or only the 5.3 km of short, steep hills in the middle.
 
 Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving game on the Jerai road.
 
@@ -38,6 +39,8 @@ Without a trainer, hold W (or Go on a phone) to try a ride at 200 W. Test rides 
 **Full ride** starts 5 km north of the climb. It follows the line of Federal Route 1 from OpenStreetMap, at 6 to 12 m above sea level until the last 500 m, which rise to the foot of the climb at 21 m. The heights are smoothed elevation data. The road surface, its two-lane width, the trees and the street lamps there are made up, not surveyed. **Full climb** starts at the foot of the mountain.
 
 **Fraser's Hill** is the road from Kuala Kubu Bharu past the Selangor Dam lake and The Gap to the clock tower (Federal Routes 55 and 56 from OpenStreetMap), 36.6 km with 1,124 m of climbing. Heights are those recorded on a real ride; a survey puts the hilltop about 70 m higher. 20 Strava segments are timed on it. The lake outline and buildings near the road are from OpenStreetMap, the hills from the AWS terrain tiles. The clock tower stands in its real place, but its look follows a photo, not measurements.
+
+**Dragon Back** is a closed loop, ridden anticlockwise: Persiaran Mokhtar Dahari (B49), Jalan Bukit Cerakah (1210 and B1), Jalan Bukit Cerakah 2, Jalan Paip and back up Persiaran Mokhtar Dahari, on the line from OpenStreetMap. The full loop climbs 219 m and the Dragon Back stretch 100 m. Heights are those recorded on a real ride, with the 3.8 m its altimeter drifted over the loop taken out; the height above sea level is matched to survey data and may be a few metres off. 8 Strava segments are timed on it. The start and finish lines are 130 m apart. Where the real road has two carriageways the game shows one two-lane road, and most buildings of the towns are not there.
 
 **Hantu – Perez – Kongkoi** follows the road's line from OpenStreetMap (B116, B19, B32 and N32), at heights recorded on a real ride. 20 Strava segments on it, in both directions, are timed as you ride: the time runs on screen, and the summary lists them. Best times stay in this browser. They are placed to within about 100 m and nothing is entered on Strava's leaderboards. Buildings near the road are from OpenStreetMap; trees, lamps, arches and road surface are made up. Changing route keeps the trainer connected.
 
