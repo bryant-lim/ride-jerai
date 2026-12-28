@@ -60,6 +60,7 @@ Choose a route, tap **Group ride** beside **Ride solo**, create a room and send 
 
 - **Plan for later** makes a link for a date and time. It shows friends a countdown, and the room opens 5 minutes before the start. The host's page opens it by itself, if it is open; friends go in by themselves too. If the host has not come by the start time, a friend can open the room. There is no server for this: the plan is in the link (`js/plan.js`).
 - Nothing in a room can end your ride. If the host leaves, or your connection stays down for 5 minutes, you ride on alone and still get your time, ride file and Strava upload.
+- Everyone rides in the kit from their own profile. **Change my kit** in the room opens the colours, and the others see the change straight away.
 - After the ride everyone sees the same leaderboard with total times. It fills in as the others arrive. In free roam, which has no finish, the longest distance leads.
 - A group ride does not pause. If your trainer drops out you roll to a stop while the others ride on.
 - Riders pass through each other, and there is no drafting.
