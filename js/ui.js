@@ -20,6 +20,8 @@ export const SENSORS = [ // the app's name for it, its id on the page, its name,
 export { STAGES, STARTS } from './routes.js';
 // climbing, as a small outline of a mountain instead of the word
 export const climb = m => `<span class="cl"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1.5 14.5 9 3l4.2 6.4L16 6l6.5 8.5z"/></svg><span class="vh">${t('Climbing')} </span>${m.toLocaleString('en-GB')} m</span>`;
+// how hard a ride is: 1 star the easiest, 5 the hardest
+export const stars = n => `<span class="st"><span class="vh">${t('Difficulty {n} out of 5', { n })} </span>${[1, 2, 3, 4, 5].map(i => `<svg viewBox="0 0 24 24" aria-hidden="true"${i > n ? ' class="no"' : ''}><path d="M12 2.6l2.9 6 6.5.9-4.700 4.600 1.100 6.500L12 17.500l-5.800 3.100 1.100-6.500-4.700-4.600 6.500-.9z"/></svg>`).join('')}</span>`;
 export const stageDir = s => s.b > s.a ? 1 : -1;
 const VERSION = '1.0', FEATURES = [ // shown in Settings, Version: update both with each release
   'Real Malaysian climbs: Gunung Jerai, Fraser’s Hill and the Hulu Langat Series', 'Your smart trainer follows the slope of the road', 'Heart rate, cadence and power sensors over Bluetooth', 'Group rides for up to 6 riders, now or planned ahead', 'Ride history, with ride files and Strava upload', 'Live weather, and a Malaysian ride coach', 'Sign in with Google to keep your rides on any device, or ride as a guest'];
@@ -194,7 +196,7 @@ export class UI {
   }
   toastPane(m) { if (this.app.home.on) this.app.home.go('link'); else this.go('Trainer'); this.trainer(m); }
   // every ride of the card on show, under the name of its road where there are several
-  stages(a, off, last = '') { const C = cardOf(RT.id), one = r => Object.entries(r.stages).map(([k, s]) => { const b = this.best(k); return `<button data-${a}="stage" data-v="${k}" aria-pressed="${!off && k === this.stg}">${s.n}<small>${s.d}</small><em data-nt>${(Math.abs(s.b - s.a) / 1000).toFixed(1)} km<br>${climb(s.up)}${b ? `<br>${a === 'h' ? fmtTime(b).split('.')[0] : fmtTime(b)}` : ''}</em></button>`; }).join(''); return C.roads ? roadsOf(C).map(r => `<h3 class="sr" data-nt>${r.n}</h3><div class="opts">${one(r)}</div>`).join('') + (last && `<div class="opts sr">${last}</div>`) : `<div class="opts">${one(C)}${last}</div>`; }
+  stages(a, off, last = '') { const C = cardOf(RT.id), one = r => Object.entries(r.stages).map(([k, s]) => { const b = this.best(k); return `<button data-${a}="stage" data-v="${k}" aria-pressed="${!off && k === this.stg}">${s.n}<small>${s.d}</small><em data-nt>${stars(s.hard)}<br>${(Math.abs(s.b - s.a) / 1000).toFixed(1)} km<br>${climb(s.up)}${b ? `<br>${a === 'h' ? fmtTime(b).split('.')[0] : fmtTime(b)}` : ''}</em></button>`; }).join(''); return C.roads ? roadsOf(C).map(r => `<h3 class="sr" data-nt>${r.n}</h3><div class="opts">${one(r)}</div>`).join('') + (last && `<div class="opts sr">${last}</div>`) : `<div class="opts">${one(C)}${last}</div>`; }
   starts() { const C = cardOf(RT.id), one = r => r.starts.map(([n], i) => `<option value="${r.id}:${i}" ${r === RT && i === this.s.start ? 'selected' : ''}>${n}</option>`).join(''); return `<select id="start">${C.roads ? roadsOf(C).map(r => `<optgroup label="${r.n}">${one(r)}</optgroup>`).join('') : one(C)}</select>`; }
   get stg() { return STAGES[this.s.rstage] ? this.s.rstage : Object.keys(STAGES)[0]; }
   best(st) { return this.s.best[`${st}-ride`]?.t; }

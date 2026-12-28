@@ -24,6 +24,10 @@ Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving gam
 
 The rider waits with one foot down, gets on when you push off, and shows when you push hard: on the flat they get low over the bars, uphill they stand on the pedals. They also stand now and then to grind up a steep ramp at low cadence. A message and a chime come 250 m before each climb. Stop pedalling and the bike coasts; at about 5 km/h the rider brakes at once and steps down onto one foot until you pedal again. That is only for show.
 
+**Climbs.** From 250 m before a climb until its top, a strip shows the next 800 m in blocks of 100 m, coloured and numbered by slope: green under 3%, yellow under 6%, orange under 9%, red under 12%, dark red above, grey downhill. Over it are the totals of that climb alone: metres of climbing, length, average slope, and how far to the top. It always shows the real slope of the road, whatever **Slope** is set to. A climb counts from 12 m of climbing at 2.5% on average; it ends at a dip or after some 500 m of flat (`js/grade.js`).
+
+**Difficulty.** Each ride has 1 to 5 stars, from its climbing, its distance and how much of it is steeper than 8%. The formula is in `js/routes.js`, beside the routes.
+
 Your watts, weight and the slope set the speed. The trainer gets the slope of the road once a second, from -10% to 15%, which is the most a T200 can simulate. About 560 m of the road is steeper. **Slope you feel** softens the resistance without changing the speed on screen. Change it any time while riding with S or **Slope**.
 
 **End ride** (E, or in the pause menu) stops early and shows a summary, then asks whether to send the ride to Strava. The front light comes on by itself in the dark, rain and fog, with a blinking red light at the back.
