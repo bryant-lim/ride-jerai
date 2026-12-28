@@ -3,6 +3,7 @@
 // PeerJS's public server only introduces the browsers to each other. No game data goes through it.
 // Everything that arrives here was sent by someone else's browser, so all of it is checked before use.
 import { every, stop } from './clock.js';
+import { cleanGear } from './colours.js';
 const VER = 5, PRE = `kayuh-jerai-${VER}-`, ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', DEAD = 12000, FIND = 45000, KEEP = 300000; // ms without a sign of life before a link counts as lost, how long to look for a room, and how long a lost rider's place is kept: a climb lasts over an hour
 export const MAX = 6, CODE_LEN = 6;
 export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LEN);
@@ -10,7 +11,7 @@ export const cleanNick = s => String(s ?? '').replace(/[^\p{L}\p{N} _.\-]/gu, ''
 const rand = n => Array.from(crypto.getRandomValues(new Uint32Array(n)), v => ABC[v % ABC.length]).join('');
 export const newCode = () => rand(CODE_LEN);
 const num = (v, a, b, d = a) => { v = Number(v); return Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; };
-const profile = m => ({ nick: cleanNick(m?.nick) || 'Rider', color: /^#[0-9a-f]{6}$/i.test(m?.color) ? m.color : '#f1efe9', test: !!m?.test }); // test: riding without a trainer
+const profile = m => ({ nick: cleanNick(m?.nick) || 'Rider', color: /^#[0-9a-f]{6}$/i.test(m?.color) ? m.color : '#f1efe9', gear: cleanGear(m?.gear), test: !!m?.test }); // test: riding without a trainer
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? new URLSearchParams(location.search).get('peer') : null; // test server, only on a developer's own machine
 const OPT = local ? { host: 'localhost', port: +local, path: '/', secure: false, config: { iceServers: [] } } : {};
 let lib; const load = () => lib ||= new Promise((ok, no) => { if (window.Peer) return ok(); const s = document.createElement('script'); s.src = new URL('./lib/peerjs.min.js', import.meta.url); s.onload = ok; s.onerror = () => { lib = null; no(new Error('lib')); }; document.head.append(s); });

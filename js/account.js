@@ -1,8 +1,9 @@
 // Optional sign-in with Google. A signed-in rider's settings, best times and rides are also kept online (worker/account), so they
 // follow the rider to another device. Guests, and a site without that server, keep everything in this browser as before.
+import { GEAR, hex } from './colours.js';
 import { rides, rideRaw, noteRide } from './log.js';
 import { madeUp } from './names.js';
-const KEY = 'kayuh.account', MINE = ['nick', 'kg', 'bkg', 'color', 'metal', 'finish', 'feel', 'cd', 'coach', 'music', 'fx', 'vol', 'mph'], BEST = ['best', 'segs']; // settings that belong to the rider, not to the device
+const KEY = 'kayuh.account', MINE = ['nick', 'kg', 'bkg', 'color', ...GEAR.map(g => g[0]), 'metal', 'finish', 'feel', 'cd', 'coach', 'music', 'fx', 'vol', 'mph'], BEST = ['best', 'segs']; // settings that belong to the rider, not to the device
 const wait = ms => new Promise(r => setTimeout(r, ms)), mark = r => [r.t, r.done ? 1 : 0, r.sent ?? ''].join(), time = v => typeof v === 'number' ? v : v?.t;
 const plain = o => o && typeof o === 'object' && !Array.isArray(o);
 export class Account {
@@ -43,7 +44,7 @@ export class Account {
     for (const id of [...this.mem.gone || []]) { const r = await this.ask('ride/' + id, { method: 'DELETE' }); if (r.ok) this.keep({ gone: this.mem.gone.filter(x => x !== id) }); }
     const id = this.id, r = await this.ask('data'); if (!r.ok || this.id !== id) return; this.seen = Date.now(); const gone = new Set(this.mem.gone || []), there = r.b.rides.filter(x => !gone.has(x.id)), S = this.app.ui.s, P = plain(r.b.prefs) ? r.b.prefs : null, known = this.mem.user === id, other = !!this.mem.user && !known; this.list = there;
     this.mixing = true; try {
-      if (P && (!known || r.b.at > (this.mem.at || 0))) for (const k of MINE) if (typeof P[k] === typeof S[k] && (typeof P[k] !== 'number' || Number.isFinite(P[k])) && (k !== 'color' || /^#[0-9a-f]{6}$/i.test(P[k]))) S[k] = typeof P[k] === 'string' ? P[k].slice(0, 16) : P[k];
+      if (P && (!known || r.b.at > (this.mem.at || 0))) for (const k of MINE) if (typeof P[k] === typeof S[k] && (typeof P[k] !== 'number' || Number.isFinite(P[k])) && (k !== 'color' || hex(P[k])) && (!GEAR.some(g => g[0] === k) || !P[k] || hex(P[k]))) S[k] = typeof P[k] === 'string' ? P[k].slice(0, 16) : P[k];
       if (other) { for (const k of BEST) S[k] = {}; if (!P) S.nick = ''; } // another rider's times and name stay theirs
       if (P) for (const k of BEST) if (plain(P[k])) for (const [n, v] of Object.entries(P[k])) if (time(v) > 0 && !(time(S[k][n]) <= time(v)) && Object.keys(S[k]).length < 2000) S[k][n] = v; // the faster of the two
       if ((!S.nick || madeUp(S.nick)) && this.name) S.nick = this.name.replace(/[^\p{L}\p{N} _.\-]/gu, '').slice(0, 16).trim() || S.nick;

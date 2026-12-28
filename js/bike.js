@@ -67,7 +67,7 @@ export class Bike {
     this.rider = new Rider(fine, far); g.add(this.rider.group); this.pose(0, 0);
   }
   mats() { return [...Object.values(this.M), ...Object.values(this.rider.M)]; }
-  colour(c, name) { if (c !== this.paint) { this.paint = c; this.M.frame.map.dispose(); this.M.frame.map.image = this.far ? half(livery(c)) : livery(c); this.M.frame.map.needsUpdate = true; } this.rider.colour(c, name); }
+  colour(c, name, gear) { if (c !== this.paint) { this.paint = c; this.M.frame.map.dispose(); this.M.frame.map.image = this.far ? half(livery(c)) : livery(c); this.M.frame.map.needsUpdate = true; } this.rider.colour(c, name, gear); }
   first(on) { this.rider.head.visible = !on; } // the rider's own head is not in the rider's view
   lights(on, t = 0) { // the red light at the back blinks, a little more than once a second
     const b = on ? t * 1.3 % 1 < .5 ? 1 : 0 : 0; this.M.lamp.emissiveIntensity = on ? 9 : 0; this.M.tail.emissiveIntensity = .05 + 3.4 * b; this.under.rotation.z = -this.group.rotation.z; /* the shadow lies flat however far the bike leans */ this.glow.visible = on; this.glow.material.opacity = .2 * b;
