@@ -82,6 +82,7 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 - `js/bike.js`: the bike
 - `js/rider.js`: the rider, shaped by the tools in `js/sculpt.js`
 - `js/gear.js`: the helmet, shoes and sunglasses
+- `js/body.js`: the face, ears and hands
 - `data/road.json`: the road. Distances count from the foot of the climb, so the flat part is negative.
 
 ## What needs the internet
