@@ -8,6 +8,7 @@ export const MAX = 6, CODE_LEN = 6;
 export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LEN);
 export const cleanNick = s => String(s ?? '').replace(/[^\p{L}\p{N} _.\-]/gu, '').slice(0, 16).trim();
 const rand = n => Array.from(crypto.getRandomValues(new Uint32Array(n)), v => ABC[v % ABC.length]).join('');
+export const newCode = () => rand(CODE_LEN);
 const num = (v, a, b, d = a) => { v = Number(v); return Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; };
 const profile = m => ({ nick: cleanNick(m?.nick) || 'Rider', color: /^#[0-9a-f]{6}$/i.test(m?.color) ? m.color : '#f1efe9', test: !!m?.test }); // test: riding without a trainer
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? new URLSearchParams(location.search).get('peer') : null; // test server, only on a developer's own machine
@@ -31,8 +32,8 @@ export class Room {
     });
   }
   // ---- host ----
-  async create() {
-    this.host = true; this.id = 0; for (let i = 0; ; i++) { this.code = rand(CODE_LEN); try { await this.open(PRE + this.code); break; } catch (e) { this.peer?.destroy(); if (e?.type !== 'unavailable-id' || i > 3) throw new Error(why(e)); } }
+  async create(code) { // a planned ride brings its own code
+    this.host = true; this.id = 0; for (let i = 0; ; i++) { this.code = code || newCode(); try { await this.open(PRE + this.code); break; } catch (e) { this.peer?.destroy(); const taken = e?.type === 'unavailable-id'; if (!taken || code || i > 3) throw Object.assign(new Error(why(e)), { taken }); } }
     if (this.over) { this.peer.destroy(); return this; } this.players = [{ id: 0, slot: 0, ...this.meP, st: 'lobby', ping: 0 }]; this.peer.on('connection', c => this.accept(c)); this.beat = every(2000, () => { const t = performance.now(), slept = t - (this.was ?? t) > 6000; this.was = t; /* our own page was asleep: give everyone a fresh start */ for (const l of [...this.links.values()]) if (slept) l.seen = t; else if (t - l.seen > DEAD) this.drop(l); for (const p of [...this.players]) if (p.away && t > p.away) this.gone(p); }); return this;
   }
   accept(c) {
@@ -60,13 +61,13 @@ export class Room {
   push() { if (!this.host || this.over) return; const m = { k: 'room', players: this.players, set: this.set, phase: this.phase, race: this.race, res: this.res, date: Date.now() }; for (const l of this.links.values()) this.tell(l, m); this.on('room'); }
   relay(from, s) { const m = JSON.stringify([from, ...s]); for (const l of this.links.values()) if (l.id !== from) this.fling(l, m); }
   // ---- guest ----
-  async join(code) { this.code = code; try { await this.dial(performance.now() + FIND, true); } catch (e) { this.leave(); throw e; } return this; }
+  async join(code, keep = FIND) { this.code = code; this.gap = keep > FIND ? 6000 : 2500; /* a long wait for the host: ask less often */ try { await this.dial(performance.now() + keep, true); } catch (e) { this.leave(); throw e; } return this; }
   // Try until `until`. Sending a code over WhatsApp puts the host's page to sleep for a while, so silence is not the end.
   async dial(until, first) {
     let last; for (let i = 0; !this.over; i++) {
       try { if (!this.peer || this.peer.destroyed || this.peer.disconnected) { this.peer?.destroy(); await this.open(`kayuh-jerai-g-${rand(16)}`); } await this.link(); return; }
       catch (e) { last = e; if (e?.final || e?.type === 'browser-incompatible' || first && !this.reached && !e?.quiet && e?.type !== 'peer-unavailable') break; }
-      if (performance.now() > until) break; this.on('wait', first ? WAIT : 'Connection lost. Reconnecting…'); await new Promise(r => setTimeout(r, 2500));
+      if (performance.now() > until) break; this.on('wait', first ? WAIT : 'Connection lost. Reconnecting…'); await new Promise(r => setTimeout(r, first ? this.gap : 2500));
     }
     if (!this.over) throw new Error(last?.final || (last?.quiet ? ASLEEP : last?.path ? NO_PATH : why(last)));
   }

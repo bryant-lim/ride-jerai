@@ -2,12 +2,12 @@
 // follow the rider to another device. Guests, and a site without that server, keep everything in this browser as before.
 import { rides, rideRaw, noteRide } from './log.js';
 import { madeUp } from './names.js';
-const KEY = 'kayuh.account', MINE = ['nick', 'kg', 'bkg', 'color', 'metal', 'finish', 'feel', 'cd', 'coach', 'music', 'vol', 'mph'], BEST = ['best', 'segs']; // settings that belong to the rider, not to the device
+const KEY = 'kayuh.account', MINE = ['nick', 'kg', 'bkg', 'color', 'metal', 'finish', 'feel', 'cd', 'coach', 'music', 'fx', 'vol', 'mph'], BEST = ['best', 'segs']; // settings that belong to the rider, not to the device
 const wait = ms => new Promise(r => setTimeout(r, ms)), mark = r => [r.t, r.done ? 1 : 0, r.sent ?? ''].join(), time = v => typeof v === 'number' ? v : v?.t;
 const plain = o => o && typeof o === 'object' && !Array.isArray(o);
 export class Account {
   constructor(app) { this.app = app; this.st = 'none'; this.name = this.id = this.note = ''; this.list = []; this.mem = {}; try { this.mem = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { } addEventListener('online', () => this.sync()); document.addEventListener('visibilitychange', () => { if (!document.hidden && this.st === 'on' && Date.now() - this.seen > 60000) this.sync(); }); this.ready = Promise.race([this.look(), wait(6000)]); }
-  keep(o) { Object.assign(this.mem, o); try { localStorage.setItem(KEY, JSON.stringify(this.mem)); } catch { } }
+  keep(o) { try { Object.assign(this.mem, JSON.parse(localStorage.getItem(KEY))); } catch { } /* another tab may have written since */ Object.assign(this.mem, o); try { localStorage.setItem(KEY, JSON.stringify(this.mem)); } catch { } }
   get guest() { return !!this.mem.guest; }
   async ask(path, o = {}) {
     const r = await fetch('/account/' + path, { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(30000), ...o, ...(o.json ? { body: JSON.stringify(o.json), headers: { 'Content-Type': 'application/json' } } : {}) }), b = (r.headers.get('Content-Type') || '').includes('json') ? await r.json() : null;
@@ -21,7 +21,7 @@ export class Account {
       if (!this.nonce) { const r = await this.ask('me'); if (!r.ok) throw 0; this.client = r.b.client; this.nonce = r.b.nonce; }
       await (this.lib ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = () => { this.lib = null; s.remove(); no(); }; document.head.append(s); })); if (!el.isConnected || this.st !== 'off') return; const G = google.accounts.id;
       if (this.made !== this.nonce) { G.initialize({ client_id: this.client, nonce: this.nonce, callback: r => this.login(r.credential), ux_mode: 'popup' }); this.made = this.nonce; }
-      G.renderButton(el, { type: 'standard', theme: document.documentElement.classList.contains('dark') ? 'filled_black' : 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', logo_alignment: 'center', width: Math.min(400, Math.max(200, Math.floor(el.clientWidth))), locale: this.app.ui.s.lang === 'ms' ? 'ms' : 'en' });
+      G.renderButton(el, { type: 'standard', theme: document.documentElement.classList.contains('dark') ? 'filled_black' : 'outline', size: 'medium' /* a large one shows the name and email of whoever uses this browser, as if still signed in here */, text: 'continue_with', shape: 'rectangular', logo_alignment: 'center', width: Math.min(400, Math.max(200, Math.floor(el.clientWidth))), locale: this.app.ui.s.lang === 'ms' ? 'ms' : 'en' });
     } catch { if (el.isConnected) el.innerHTML = `<p class="note" role="status">${this.app.ui.say('Google sign-in did not load. Check your connection, or continue as a guest.')}</p>`; }
   }
   async login(credential) {
@@ -30,7 +30,7 @@ export class Account {
   }
   async logout(erase) { // the copy in this browser stays either way
     if (this.busy) return; this.busy = erase ? 'erase' : 'out'; this.note = ''; this.changed(); let ok = false; try { await this.going; ok = (await this.ask(erase ? 'erase' : 'logout', { method: 'POST' })).ok; } catch { }
-    this.busy = ''; if (ok) { this.st = 'off'; this.name = this.id = this.nonce = ''; this.list = []; this.note = erase ? 'erased' : 'bye'; this.keep({ guest: true, ...(erase ? { user: '', at: 0, was: '', gone: [] } : {}) }); if (erase) for (const x of rides()) noteRide(x.id, { cloud: undefined, by: undefined }); } else if (this.st === 'on') this.note = 'stuck'; this.changed();
+    this.busy = ''; if (ok) { try { window.google?.accounts.id.disableAutoSelect?.(); } catch { } this.st = 'off'; this.name = this.id = this.nonce = ''; this.list = []; this.note = erase ? 'erased' : 'bye'; this.keep({ guest: true, ...(erase ? { user: '', at: 0, was: '', gone: [] } : {}) }); if (erase) for (const x of rides()) noteRide(x.id, { cloud: undefined, by: undefined }); } else if (this.st === 'on') this.note = 'stuck'; this.changed();
   }
   // ---- keeping both sides the same ----
   mine() { const S = { ...this.app.ui.s, ...this.app.ui.own }, o = {}; for (const k of [...MINE, ...BEST]) o[k] = S[k]; return o; }

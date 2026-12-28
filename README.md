@@ -1,6 +1,6 @@
 # Kayuh
 
-Ride real roads from home on a Bluetooth smart trainer such as the Magene T200. In English; add `?bm` to the address to bring back the Bahasa Melayu switch. Three routes:
+Ride real roads from home on a Bluetooth smart trainer such as the Magene T200. Three routes:
 
 - **Gunung Jerai**, Kedah: 5 km of flat road, then the real 12 km climb to 1,177 m.
 - **Fraser's Hill**, Selangor and Pahang: 36.6 km from Kuala Kubu Bharu, past the Selangor Dam lake and The Gap, to the clock tower.
@@ -18,7 +18,7 @@ Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving gam
 2. Close other apps that use the trainer (Zwift, OneLap, Magene Utility). Turn the pedals to wake it.
 3. The first screen asks for your trainer: tap **Connect** beside **Smart trainer** and pick it, or skip. Do not pair it in the system's Bluetooth settings. Then choose the route and the ride.
 4. **Sensors** are optional: heart rate, cadence and a power meter, over Bluetooth. Browsers cannot receive ANT+. A cadence sensor or power meter replaces the trainer's own reading. If it drops out, the trainer's reading is used until it is back. A power meter also works without a trainer, but then nothing changes the resistance. The riding panel always shows heart rate, with a dash until a strap is heard.
-5. **Settings** opens on **General**: the trainer and sensors, the slope you feel, the countdown (10, 5 or 3 seconds), coach, music, volume, time and weather, and graphics quality. **Personal** holds your rider name, weight, your bike's weight and colour, Strava and past rides. **Select route** takes you back to the routes. Then tap **Ride solo**.
+5. **Settings** opens on **General**: the trainer and sensors, the slope you feel, the countdown (10, 5 or 3 seconds), coach, music, sound effects, volume, time and weather, and graphics quality. **My profile** holds your rider name, weight, your bike's weight and colour, and Strava. **My rides**, beside Settings, lists your past rides. **Select route** takes you back to the routes. Then tap **Ride solo**.
 6. Press **Start** when you are ready. The countdown runs, then the clock starts.
 
 The rider waits with one foot down, gets on when you push off, and shows when you push hard: on the flat they get low over the bars, uphill they stand on the pedals. They also stand now and then to grind up a steep ramp at low cadence. A message and a chime come 250 m before each climb. Stop pedalling and the bike coasts; at about 5 km/h the rider brakes at once and steps down onto one foot until you pedal again. That is only for show.
@@ -27,7 +27,7 @@ Your watts, weight and the slope set the speed. The trainer gets the slope of th
 
 **End ride** (E, or in the pause menu) stops early and shows a summary, then asks whether to send the ride to Strava. The front light comes on by itself in the dark, rain and fog, with a blinking red light at the back.
 
-**Ride file:** the ride is noted once a second and kept in the browser every 10 seconds, so a closed page loses little. Save it from the result card or from **Your rides** in the menu as a `.fit` file, then upload that to Strava. It is marked as a virtual ride, with the real road's position and height, your watts, cadence and heart rate. Pauses are left out of the ride time. The last 5 rides are kept.
+**Ride file:** the ride is noted once a second and kept in the browser every 10 seconds, so a closed page loses little. Save it from the result card or from **My rides** as a `.fit` file, then upload that to Strava. It is marked as a virtual ride, with the real road's position and height, your watts, cadence and heart rate. Pauses are left out of the ride time. The last 5 rides are kept.
 
 **After a reload** browsers drop every Bluetooth connection. The page remembers your devices: tap **Connect** and only that one is listed. In Chrome and Edge, `chrome://flags/#enable-web-bluetooth-new-permissions-backend` lets it reconnect by itself. Reloading during a ride asks first.
 
@@ -49,6 +49,7 @@ Each route is one entry in `js/routes.js` with two data files: the road, and the
 
 Choose a route, tap **Group ride** beside **Ride solo**, create a room and send the code or the invite link. Up to 6 riders, each on their own trainer. The host picks the stage, the time and the weather, brings everyone to the start line and presses **Start**; one clock then runs for all. In **Free roam**, friends can join at any time.
 
+- **Plan for later** makes a link for a date and time. It shows friends a countdown, and the room opens 5 minutes before the start. The host's page opens it by itself, if it is open; friends go in by themselves too. If the host has not come by the start time, a friend can open the room. There is no server for this: the plan is in the link (`js/plan.js`).
 - Nothing in a room can end your ride. If the host leaves, or your connection stays down for 5 minutes, you ride on alone and still get your time, ride file and Strava upload.
 - A group ride does not pause. If your trainer drops out you roll to a stop while the others ride on.
 - Riders pass through each other, and there is no drafting.
@@ -95,7 +96,7 @@ Riders can sign in or carry on as a guest. Signed in, their settings, best times
 
    For a new database, first run `npx wrangler d1 create kayuh`, put its ID in the same file, and run `npx wrangler d1 execute kayuh --remote --file schema.sql`.
 
-No email address is stored. A rider can delete everything online in **Settings**, **Personal**.
+No email address is stored. A rider can delete everything online in **Settings**, **My profile**.
 
 ## Automatic upload to Strava
 
@@ -116,7 +117,7 @@ The game works without this. To turn it on, set up the small server in `worker/`
    ```bash
    npx wrangler secret put STRAVA_CLIENT_SECRET
    ```
-3. **Connect with Strava** appears in the **Personal** tab of Settings for everyone. Strava limits how many riders an app may connect; the **i** beside it says so and explains how to upload the ride file by hand.
+3. **Connect with Strava** appears in the **My profile** tab of Settings for everyone. Strava limits how many riders an app may connect; the **i** beside it says so and explains how to upload the ride file by hand.
 
 Never put the client secret in a file in this repository.
 
