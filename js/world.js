@@ -265,7 +265,7 @@ export function buildProps(road, ter, scene, q) {
   const S = new Map(), sign = (k, s, d, face, size = .75, h = 2.1) => (S.get(k) || S.set(k, []).get(k)).push([s, d, face, size, h]);
   let last = -99; for (let i = 6; i < road.n - 6; i++) { const k = road.K[i], s = road.sAt(i); if (Math.abs(k) > 1 / 26 && s - last > 9 && past(Rt, s) > -50) { last = s; const out = k > 0 ? -1 : 1, w = out < 0 ? road.WL[i] : road.WR[i]; sign(k > 0 ? '>' : '<', s, out * (w + .5), 1, .62, 1.25); sign(k > 0 ? '<' : '>', s + 1.5, out * (w + .5), -1, .62, 1.25); } }
   for (let k = 1; k <= Rt.km; k++) sign('m' + k + ' ' + Rt.ref(k * 1000), k * 1000, -(road.at(k * 1000, o).wl + .6), 1, .6, .9);
-  Rt.warn.forEach(([s, k]) => sign(k, s, -(road.at(s, o).wl + .7), 1, .8, 2.2));
+  Rt.warn.forEach(([s, k, u = 1]) => sign(k, s, u > 0 ? -(road.at(s, o).wl + .7) : road.at(s, o).wr + .7, u, .8, 2.2)); // -1: for riders coming the other way, on their side
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), V2 = new THREE.Vector3(1, 1, 1), poles = [];
   for (const [k, l] of S) {
     const g = k[0] === 'r' ? new THREE.CircleGeometry(.5, 28) : k[0] === 'w' ? new THREE.CircleGeometry(.62, 4) : new THREE.PlaneGeometry(1, 1); if (k[0] === 'r' || k[0] === 'w') { const uv = g.attributes.uv; if (k[0] === 'w') for (let i = 0; i < uv.count; i++) uv.setXY(i, .5 + g.attributes.position.getX(i) * .8, .5 + g.attributes.position.getY(i) * .8); }
