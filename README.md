@@ -32,6 +32,8 @@ Your watts, weight and the slope set the speed. The trainer gets the slope of th
 
 **End ride** (E, or in the pause menu) stops early and shows a summary, then asks whether to send the ride to Strava. The front light comes on by itself in the dark, rain and fog, with a blinking red light at the back.
 
+**Photo shoot:** after every ride the game takes four photos of your rider where you stopped, with your time, distance, climbing and power on them. A group ride also gets a photo of everyone with the leaderboard. Pick one, then share or save it. The photos are made in your browser and go nowhere until you share them.
+
 **Ride file:** the ride is noted once a second and kept in the browser every 10 seconds, so a closed page loses little. Save it from the result card or from **My rides** as a `.fit` file, then upload that to Strava. It is marked as a virtual ride, with the real road's position and height, your watts, cadence and heart rate. Pauses are left out of the ride time. The last 5 rides are kept.
 
 **After a reload** browsers drop every Bluetooth connection. The page remembers your devices: tap **Connect** and only that one is listed. In Chrome and Edge, `chrome://flags/#enable-web-bluetooth-new-permissions-backend` lets it reconnect by itself. Reloading during a ride asks first.
@@ -58,6 +60,7 @@ Choose a route, tap **Group ride** beside **Ride solo**, create a room and send 
 
 - **Plan for later** makes a link for a date and time. It shows friends a countdown, and the room opens 5 minutes before the start. The host's page opens it by itself, if it is open; friends go in by themselves too. If the host has not come by the start time, a friend can open the room. There is no server for this: the plan is in the link (`js/plan.js`).
 - Nothing in a room can end your ride. If the host leaves, or your connection stays down for 5 minutes, you ride on alone and still get your time, ride file and Strava upload.
+- After the ride everyone sees the same leaderboard with total times. It fills in as the others arrive. In free roam, which has no finish, the longest distance leads.
 - A group ride does not pause. If your trainer drops out you roll to a stop while the others ride on.
 - Riders pass through each other, and there is no drafting.
 - Browsers connect straight to each other (WebRTC). The host's browser is the hub, so its page must stay open, and on a phone in front. PeerJS's free public server introduces the browsers to each other; no ride data goes through it. To use your own server, change `OPT` in `js/net.js`.

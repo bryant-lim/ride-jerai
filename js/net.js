@@ -44,7 +44,7 @@ export class Room {
       if (m.k === 'ping') { this.tell(l, { k: 'pong', t: num(m.t, 0, 1e13), T: performance.now() }); if (p) p.ping = num(m.r, 0, 9999, 0); return; }
       if (m.k === 'hello' && l.id == null) { clearTimeout(bye); const old = typeof m.key === 'string' && m.key ? this.players.find(q => this.keys.get(q.id) === m.key) : null; if (m.v === VER && old) { const was = this.links.get(old.id); if (was) { was.gone = true; try { was.c.close(); } catch { } } l.id = old.id; this.links.set(l.id, l); old.away = 0; Object.assign(old, profile(m)); this.fast(l, a => { const s = pos(a); if (s) { this.on('pos', { id: l.id, s }); this.relay(l.id, s); } }); this.tell(l, { k: 'you', id: l.id, key: m.key }); this.push(); return; } const no = m.v !== VER ? 'old' : this.players.length >= MAX ? 'full' : null; if (no) { this.tell(l, { k: 'no', no }); setTimeout(() => c.close(), 800); return; }
         l.id = this.next++; this.links.set(l.id, l); this.fast(l, a => { const s = pos(a); if (s) { this.on('pos', { id: l.id, s }); this.relay(l.id, s); } }); this.players.push({ id: l.id, slot: [...Array(MAX).keys()].find(i => !this.players.some(q => q.slot === i)) ?? 0, ...profile(m), st: 'lobby', ping: 0 }); if (this.phase === 'race' && this.set.mode === 'free') this.race.grid.push(l.id); const key = rand(20); this.keys.set(l.id, key); this.tell(l, { k: 'you', id: l.id, key }); this.push(); return; }
-      if (!p) return; if (m.k === 'me') { Object.assign(p, profile(m)); this.push(); } else if (m.k === 'fin' && m.n === this.race.n) this.done(p.id, num(m.t, 1, 86400, 86400), m.w, m.test); else if (m.k === 'in' && m.n === this.race.n) { p.st = 'race'; this.push(); } else if (m.k === 'out') this.gaveUp(p.id); else if (m.k === 'bye') this.drop(l, true);
+      if (!p) return; if (m.k === 'me') { Object.assign(p, profile(m)); this.push(); } else if (m.k === 'fin' && m.n === this.race.n) this.done(p.id, num(m.t, 1, 86400, 86400), m.w, m.test); else if (m.k === 'in' && m.n === this.race.n) this.back(p); else if (m.k === 'out') { if (m.n == null || m.n === this.race.n) this.gaveUp(p.id, false, m.t == null ? null : m); } else if (m.k === 'bye') this.drop(l, true);
     });
     c.on('close', () => this.drop(l)); c.on('error', () => this.drop(l));
   }
@@ -54,7 +54,9 @@ export class Room {
   gone(p) { if (this.phase === 'race') this.gaveUp(p.id, true); this.keys.delete(p.id); this.players = this.players.filter(q => q !== p); this.push(); }
   kick(id) { const l = this.links.get(id), p = this.players.find(q => q.id === id); if (!l) { if (p && id) this.gone(p); return; } this.tell(l, { k: 'no', no: 'kick' }); setTimeout(() => this.drop(l, true), 300); }
   done(id, t, w, test) { const p = this.players.find(q => q.id === id); if (this.phase !== 'race' || !p || !this.race.grid.includes(id) || this.res.some(r => r.id === id)) return; p.st = 'done'; this.res.push({ id, nick: p.nick, t, w: num(w, 0, 3000, 0), test: !!test }); this.push(); }
-  gaveUp(id, quiet) { const p = this.players.find(q => q.id === id); if (!p) return; if (this.phase === 'race' && this.set.mode !== 'free' && this.race.grid.includes(id) && !this.res.some(r => r.id === id)) this.res.push({ id, nick: p.nick, t: null, w: 0, test: p.test }); p.st = 'lobby'; if (!quiet) this.push(); }
+  // ended before the finish, or in free roam. f: { t: seconds, m: metres, w: watts } so far, when there is a ride to show
+  gaveUp(id, quiet, f) { const p = this.players.find(q => q.id === id); if (!p) return; if (this.phase === 'race' && (f || this.set.mode !== 'free') && this.race.grid.includes(id) && !this.res.some(r => r.id === id)) this.res.push({ id, nick: p.nick, t: null, w: num(f?.w, 0, 3000, 0), test: p.test, ...(f ? { e: num(f.t, 0, 86400), m: num(f.m, 0, 1e6) } : {}) }); p.st = 'lobby'; if (!quiet) this.push(); }
+  back(p) { p.st = 'race'; this.res = this.res.filter(r => r.id !== p.id); this.push(); } // into the free ride again: a new count for them
   go() { this.res = []; this.phase = 'race'; this.race = { n: this.race.n + 1, at: this.set.mode === 'free' ? Math.round(this.now()) : 0, grid: this.players.map(p => p.id) }; for (const p of this.players) p.st = 'race'; this.push(); }
   begin(cd) { if (this.host && this.phase === 'race' && !this.race.at) { this.race.at = Math.round(this.now() + cd * 1000 + 250); this.push(); } } // everyone waits at the line until the host's Start; from then on one clock runs for all
   get busy() { return this.phase === 'race' && this.players.some(p => p.st === 'race'); } // somebody is still on the road
@@ -89,7 +91,7 @@ export class Room {
         else if (m.k === 'bye') quit({ final: CLOSED }); else if (m.k === 'you') { this.id = num(m.id, 1, 1e6); this.key = String(m.key || '').slice(0, 40); }
         else if (m.k === 'room' && this.id != null) {
           this.players = (Array.isArray(m.players) ? m.players : []).slice(0, MAX).map(p => ({ id: num(p?.id, 0, 1e6), slot: Math.round(num(p?.slot, 0, MAX - 1)), ...profile(p), st: ['race', 'done'].includes(p?.st) ? p.st : 'lobby', ping: num(p?.ping, 0, 9999, 0), away: !!p?.away })); this.set = m.set && typeof m.set === 'object' ? m.set : {}; this.phase = m.phase === 'race' ? 'race' : 'lobby';
-          this.race = { n: num(m.race?.n, 0, 1e6), at: num(m.race?.at, 0, 1e13), grid: (Array.isArray(m.race?.grid) ? m.race.grid : []).slice(0, 64).map(Number) }; this.res = (Array.isArray(m.res) ? m.res : []).slice(0, 64).map(r => ({ id: num(r?.id, 0, 1e6), nick: cleanNick(r?.nick) || 'Rider', t: r?.t == null ? null : num(r.t, 0, 86400), w: num(r?.w, 0, 3000, 0), test: !!r?.test })); this.dateOff = num(m.date, 0, 9e15, Date.now()) - Date.now();
+          this.race = { n: num(m.race?.n, 0, 1e6), at: num(m.race?.at, 0, 1e13), grid: (Array.isArray(m.race?.grid) ? m.race.grid : []).slice(0, 64).map(Number) }; this.res = (Array.isArray(m.res) ? m.res : []).slice(0, 64).map(r => ({ id: num(r?.id, 0, 1e6), nick: cleanNick(r?.nick) || 'Rider', t: r?.t == null ? null : num(r.t, 0, 86400), w: num(r?.w, 0, 3000, 0), test: !!r?.test, ...(r?.e == null ? {} : { e: num(r.e, 0, 86400), m: num(r.m, 0, 1e6) }) })); this.dateOff = num(m.date, 0, 9e15, Date.now()) - Date.now();
           if (!up) { up = true; clearTimeout(t); if (this.owed) { this.tell(l, this.owed); } ok(); } this.on('room');
         }
       });
@@ -105,10 +107,10 @@ export class Room {
   // our own name or paint changed, or (host) the settings did
   update(me, set) { const p = profile(me), a = JSON.stringify(p) !== JSON.stringify(this.meP), b = this.host && JSON.stringify(set) !== JSON.stringify(this.set); if (a) { this.meP = p; if (this.host) Object.assign(this.players[0], p); else this.tell(this.hub, { k: 'me', ...p }); } if (b) this.set = set; if (this.host && (a || b)) this.push(); }
   fin(t, w, test) { if (this.host) this.done(0, t, w, test); else { this.owed = { k: 'fin', n: this.race.n, t, w, test }; this.tell(this.hub, this.owed); } }
-  enter() { if (this.host) { this.players[0].st = 'race'; this.push(); } else this.tell(this.hub, { k: 'in', n: this.race.n }); }
-  out() { if (this.host) this.gaveUp(0); else this.tell(this.hub, { k: 'out' }); }
+  enter() { this.owed = null; if (this.host) this.back(this.players[0]); else this.tell(this.hub, { k: 'in', n: this.race.n }); }
+  out(f) { if (this.host) return this.gaveUp(0, false, f); const m = { k: 'out', n: this.race.n, ...f }; if (f) this.owed = m; this.tell(this.hub, m); }
   // everyone still in the race or finished, best first; people on the road have no time yet
-  table() { const on = this.players.filter(p => this.race.grid.includes(p.id) && !this.res.some(r => r.id === p.id)).map(p => ({ id: p.id, nick: p.nick, test: p.test, on: true })); return [...this.res.filter(r => r.t != null).sort((a, b) => a.t - b.t), ...on, ...this.res.filter(r => r.t == null)]; }
+  table() { const on = this.players.filter(p => p.st !== 'lobby' && this.race.grid.includes(p.id) && !this.res.some(r => r.id === p.id)).map(p => ({ id: p.id, nick: p.nick, test: p.test, on: true })); return [...this.res.filter(r => r.t != null).sort((a, b) => a.t - b.t), ...on, ...this.res.filter(r => r.t == null)]; }
   end(r) { if (this.over) return; this.leave(); this.on('end', r); }
   leave() { if (this.over) return; this.over = true; stop(this.beat); clearInterval(this.wake); if (this.host) for (const l of this.links.values()) this.tell(l, { k: 'bye' }); else if (this.hub) this.tell(this.hub, { k: 'bye' }); const p = this.peer; setTimeout(() => p?.destroy(), 250); }
 }
