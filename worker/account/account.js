@@ -36,7 +36,7 @@ export default {
       const k = cookie(q, KEY), h = /^[0-9a-f]{64}$/.test(k) ? await hash(k) : '', me = h ? await D.prepare('SELECT u.id, u.name, s.until FROM sessions s JOIN users u ON u.id = s.user WHERE s.hash = ? AND s.until > ?').bind(h, now()).first() : null;
       if (at === 'me' && M === 'GET') {
         if (!me) { const n = rand(16); return json({ ready: true, on: false, client: env.GOOGLE_CLIENT_ID, nonce: n }, 200, crumb(NONCE, n, DAY)); }
-        const set = []; if (me.until < now() + STAY - 7 * DAY) { await D.prepare('UPDATE sessions SET until = ? WHERE hash = ?').bind(now() + STAY, h).run(); set.push(crumb(KEY, k, STAY)); } return json({ ready: true, on: true, id: me.id, name: me.name }, 200, ...set);
+        const set = []; if (me.until < now() + STAY - 7 * DAY) { await D.prepare('UPDATE sessions SET until = ? WHERE hash = ?').bind(now() + STAY, h).run(); set.push(crumb(KEY, k, STAY)); } return json({ ready: true, on: true, id: me.id, name: me.name, owner: me.id === env.OWNER }, 200, ...set);
       }
       if (at === 'login' && M === 'POST') {
         const b = obj(await text(q, 10000)), g = b && await who(env, b.credential, cookie(q, NONCE)); if (!g) return json({ error: 'refused' }, 401);
@@ -45,6 +45,7 @@ export default {
         return json({ ok: true, id, name: g.name }, 200, crumb(KEY, t, STAY), crumb(NONCE, '', 0));
       }
       if (at === 'logout' && M === 'POST') { if (h) await D.prepare('DELETE FROM sessions WHERE hash = ?').bind(h).run(); return json({ ok: true }, 200, crumb(KEY, '', 0)); }
+      if (at === 'live' && M === 'GET') return me && me.id === env.OWNER && env.LIVE ? json(await env.LIVE.getByName('kayuh').stats()) : json({ error: 'not found' }, 404); // the visitor numbers, for the owner only
       const ride = at.match(/^ride\/(\d{9,11})$/)?.[1]; if (!['data', 'prefs', 'erase'].includes(at) && !ride) return json({ error: 'not found' }, 404); if (!me) return json({ error: 'sign in' }, 401, crumb(KEY, '', 0));
       if (at === 'data' && M === 'GET') { const [p, r] = await D.batch([D.prepare('SELECT prefs, at FROM users WHERE id = ?').bind(me.id), D.prepare('SELECT id, info FROM rides WHERE user = ? ORDER BY id DESC').bind(me.id)]); return json({ prefs: obj(p.results[0]?.prefs || ''), at: p.results[0]?.at || 0, rides: r.results.map(x => ({ ...obj(x.info), id: String(x.id) })) }); }
       if (at === 'prefs' && M === 'PUT') { // an older change never replaces a newer one

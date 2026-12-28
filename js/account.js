@@ -14,7 +14,7 @@ export class Account {
     const r = await fetch('/account/' + path, { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(30000), ...o, ...(o.json ? { body: JSON.stringify(o.json), headers: { 'Content-Type': 'application/json' } } : {}) }), b = (r.headers.get('Content-Type') || '').includes('json') ? await r.json() : null;
     if (r.status === 401 && b?.error === 'sign in') { this.st = 'off'; this.note = 'again'; this.list = []; this.nonce = ''; } return { ok: r.ok && !!b, status: r.status, b: b || {} };
   }
-  async look() { try { const r = await this.ask('me'); if (r.ok && r.b.ready) { this.client = r.b.client; this.nonce = r.b.nonce; this.st = r.b.on ? 'on' : 'off'; this.name = r.b.name || ''; this.id = r.b.id || ''; } } catch { } this.changed(); this.sync(); /* what other devices added since */ }
+  async look() { try { const r = await this.ask('me'); if (r.ok && r.b.ready) { this.client = r.b.client; this.nonce = r.b.nonce; this.st = r.b.on ? 'on' : 'off'; this.name = r.b.name || ''; this.id = r.b.id || ''; this.owner = !!r.b.owner; } } catch { } this.changed(); this.sync(); /* what other devices added since */ }
   changed() { this.app.ui?.account(); }
   // Google draws its own button; its window opens beside this page, so the trainer stays connected
   async button(el) {

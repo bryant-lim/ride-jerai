@@ -7,8 +7,15 @@ routes = [{ pattern = "kayuh.aidaya.my/account/*", zone_name = "aidaya.my" }]
 # The client ID is public (it is in every page that shows the Google button). There is no client secret.
 [vars]
 GOOGLE_CLIENT_ID = "434587696395-m01a5jolu85c6or5n266bg76eagj2q1m.apps.googleusercontent.com"
+OWNER = "1414ec802b246bf09528c9dc" # users.id of the account that may open visitors.html
 
 [[d1_databases]]
 binding = "DB"
 database_name = "kayuh"
 database_id = "0871234a-a4eb-4d9c-8871-b74aa35b8132"
+
+# The visitor numbers of worker/live (deploy that first), shown on visitors.html to this account only
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "Live"
+script_name = "kayuh-live"

@@ -1,0 +1,13 @@
+name = "kayuh-live"
+main = "live.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "kayuh.aidaya.my/live", zone_name = "aidaya.my" }]
+
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "Live"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Live"]

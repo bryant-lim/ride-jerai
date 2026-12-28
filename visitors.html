@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Visitor numbers · Kayuh</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="icons/kayuh-192.png?v=4">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="legal.css">
+<style>
+:root{--bar:#257de0}@media(prefers-color-scheme:dark){:root{--bar:#338ced}}
+main{max-width:960px}h1{margin-top:22px}h2{margin:34px 0 10px}
+.t{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.t>div,.c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.t span,.t small{display:block;color:var(--mute);font-size:15px;line-height:1.35}.t b{display:block;font-size:32px;line-height:1.2;font-weight:700;margin:2px 0}.now b{font-size:52px}
+.r{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:34px}.r h2{margin:0}.r div{display:flex;gap:6px}
+button{font:600 15px Figtree,system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:42px;padding:0 14px;cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:12px}.c h3{font-size:16px;margin:0 0 8px}.c ol{list-style:none;margin:0;padding:0}.c li{margin:10px 0;font-size:15px;line-height:1.35}.c li p{display:flex;justify-content:space-between;gap:12px;margin:0 0 4px}.c li i{display:block;height:10px;min-width:2px;border-radius:0 4px 4px 0;background:var(--bar)}
+.w{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mute);font-weight:600}th:first-child,td:first-child{text-align:left;padding-left:0}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="./">Back to Kayuh</a><a href="https://dash.cloudflare.com/?to=/:account/web-analytics" rel="noopener">Cloudflare Web Analytics</a></nav>
+<h1>Visitor numbers</h1>
+<p class="d" id="msg" role="status">Loading…</p>
+<div id="all" hidden>
+<div class="t now" id="now" style="margin-top:14px"></div>
+<div class="r"><h2>Totals</h2><div id="span"><button data-n="1">Today</button><button data-n="7">7 days</button><button data-n="9999">All time</button></div></div>
+<div class="t" id="sum" style="margin-top:12px"></div>
+<div class="g" id="bars"></div>
+<h2>Day by day</h2><div class="c w"><table id="days"></table></div>
+<h2>How it counts</h2>
+<ul class="d"><li>One open tab is one visit. A tab left in the background for 2 minutes is no longer counted as here.</li><li>A ride counts after 100 metres with a trainer or power meter connected. Test rides without one are listed separately.</li><li>A group ride counts when the host sets off with at least one other rider.</li><li>People are counted per browser, so one person on a phone and a laptop counts as two.</li><li>Your own visits and rides are included, unless you turn them off on each browser you use. <button id="me"></button></li></ul>
+</div>
+</main>
+<script type="module">
+import { ROUTES } from './js/routes.js';
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), N = n => Math.round(n).toLocaleString('en'), time = s => !(s > 0) ? '–' : s < 90 ? `${Math.round(s)} sec` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`;
+let D = null, n = 1, bad = 0;
+const tile = (a, b, c = '') => `<div><span>${a}</span><b>${b}</b><small>${c}</small></div>`, plural = (n, a, b = a + 's') => `${N(n)} ${n === 1 ? a : b}`;
+const bars = (h, L, none) => { L = L.filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]); const top = L[0]?.[1], all = L.reduce((s, x) => s + x[1], 0); return `<div class="c"><h3>${h}</h3>${L.length ? `<ol>${L.map(([k, v]) => `<li title="${esc(k)}: ${N(v)} of ${N(all)}"><p><span>${esc(k)}</span><span>${N(v)} · ${Math.round(v / all * 100)}%</span></p><i style="width:${v / top * 100}%"></i></li>`).join('')}</ol>` : `<p class="d">${none}</p>`}</div>`; };
+function draw() {
+  const W = D.now, from = new Date(Date.parse(D.today) - (n - 1) * 864e5), S = {}, keys = Object.keys(D.days).sort().reverse(), T = {}; for (const d of keys) for (const [k, v] of Object.entries(D.days[d])) { T[k] = (T[k] || 0) + v; if (n > 999 || d >= from.toISOString().slice(0, 10)) S[k] = k === 'peak' ? Math.max(S[k] || 0, v) : (S[k] || 0) + v; }
+  const g = k => S[k] || 0, pick = p => Object.entries(S).filter(([k]) => k.startsWith(p)).map(([k, v]) => [k.slice(2), v]);
+  $('now').innerHTML = tile('Here now', N(W.here), Object.entries(W.devices).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v} ${esc(k)}`).join(', ')) + tile('Riding now', N(W.riding), W.looking ? `+ ${N(W.looking)} on a test ride` : '');
+  $('sum').innerHTML = tile('Visits', N(g('visit')), `${plural(g('new'), 'new person', 'new people')} · most at once ${N(g('peak'))}`) + tile('Rides', N(g('ride')), `+ ${plural(g('look'), 'test ride')} without a trainer`) + tile('Rooms created', N(g('room'))) + tile('Group rides', N(g('group')), g('group') ? `${(g('grouped') / g('group')).toFixed(1)} riders each on average` : '')
+    + tile('Average time per ride', time(g('secs') / g('ride'))) + tile('Riding time per rider', time((T.secs || 0) / T.rider), `all time, ${plural(T.rider || 0, 'rider')}`) + tile('Average visit', time(g('stay') / g('visit')), 'riding included') + tile('Total riding time', time(g('secs')));
+  $('bars').innerHTML = bars('Rides by route', pick('r:').map(([k, v]) => [ROUTES[k]?.n || k, v]), 'No rides yet.') + bars('Visits by device', pick('d:'), 'No visits yet.') + bars('Visits by browser', pick('b:'), 'No visits yet.');
+  $('days').innerHTML = `<thead><tr>${['Day', 'Visits', 'Rides', 'Riding time', 'Rooms', 'Group rides', 'Most at once'].map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${keys.slice(0, 60).map(d => { const x = D.days[d]; return `<tr><td>${new Date(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}</td>${[N(x.visit || 0), N(x.ride || 0), time(x.secs), N(x.room || 0), N(x.group || 0), N(x.peak || 0)].map(v => `<td>${v}</td>`).join('')}</tr>`; }).join('')}</tbody>`;
+  for (const b of $('span').children) b.setAttribute('aria-pressed', +b.dataset.n === n);
+}
+async function load() {
+  if (document.hidden) return;
+  try {
+    const r = await fetch('account/live', { cache: 'no-store' }); if (r.status === 404 || r.status === 401) { $('all').hidden = true; $('msg').innerHTML = 'This page is only for the maker of Kayuh. If that is you, <a href="./">sign in with Google on Kayuh</a>, then open this page again.'; clearInterval(loop); return; }
+    if (!r.ok) throw 0; D = await r.json(); bad = 0; $('all').hidden = false; draw(); $('msg').textContent = `Updates every 10 seconds. Last update ${new Date().toLocaleTimeString('en-GB')}. Counting since ${new Date(Object.keys(D.days).sort()[0]).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, Malaysian time.`;
+  } catch { if (++bad > 1 || !D) $('msg').textContent = D ? 'Connection lost. These numbers are old. Trying again…' : 'Could not load the numbers. Trying again…'; }
+}
+$('span').onclick = e => { const b = e.target.closest('button'); if (b) { n = +b.dataset.n; draw(); } };
+const mine = () => { const off = localStorage.getItem('kayuh.nocount') === '1'; $('me').textContent = off ? 'Count this browser again' : 'Stop counting this browser'; return off; }; mine(); $('me').onclick = () => { if (mine()) localStorage.removeItem('kayuh.nocount'); else localStorage.setItem('kayuh.nocount', '1'); mine(); };
+const loop = setInterval(load, 10000); document.addEventListener('visibilitychange', load); load();
+</script>
+</body>
+</html>

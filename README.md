@@ -112,6 +112,10 @@ Riders can sign in or carry on as a guest. Signed in, their settings, best times
 
 No email address is stored. A rider can delete everything online in **Settings**, **My profile**.
 
+## Visitor numbers (private)
+
+`visitors.html` shows who is here and riding now, and visits, rides, riding time, routes, rooms, group rides and devices per day. Only the account named as `OWNER` in `worker/account/wrangler.toml` can open the numbers; signed in, it also gets a link in **Settings**, **My profile**. The game (`js/live.js`) tells a small Cloudflare Worker, `worker/live/live.js`, that it is open. That Worker keeps only sums: no names, no IDs, no addresses. Deploy `worker/live` first, then `worker/account`, each with `npx wrangler deploy`.
+
 ## Automatic upload to Strava
 
 The game works without this. To turn it on, set up the small server in `worker/` once. It keeps the app's secret out of the public page and stores nothing itself.
