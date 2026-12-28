@@ -47,7 +47,7 @@ Each route is one entry in `js/routes.js` with two data files: the road, and the
 
 ## Riding with friends
 
-Open the **Multiplayer** tab, create a room and send the code or the invite link. Up to 6 riders, each on their own trainer. The host picks the stage, the time and the weather, brings everyone to the start line and presses **Start**; one clock then runs for all. In **Free roam**, friends can join at any time.
+Open the **Group ride** tab, create a room and send the code or the invite link. Up to 6 riders, each on their own trainer. The host picks the stage, the time and the weather, brings everyone to the start line and presses **Start**; one clock then runs for all. In **Free roam**, friends can join at any time.
 
 - Nothing in a room can end your ride. If the host leaves, or your connection stays down for 5 minutes, you ride on alone and still get your time, ride file and Strava upload.
 - A group ride does not pause. If your trainer drops out you roll to a stop while the others ride on.
