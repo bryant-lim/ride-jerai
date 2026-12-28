@@ -18,7 +18,7 @@ Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving gam
 2. Close other apps that use the trainer (Zwift, OneLap, Magene Utility). Turn the pedals to wake it.
 3. The first screen asks for your trainer: tap **Connect** beside **Smart trainer** and pick it, or skip. Do not pair it in the system's Bluetooth settings. Then choose the route and the ride.
 4. **Sensors** are optional: heart rate, cadence and a power meter, over Bluetooth. Browsers cannot receive ANT+. A cadence sensor or power meter replaces the trainer's own reading. If it drops out, the trainer's reading is used until it is back. A power meter also works without a trainer, but then nothing changes the resistance. The riding panel always shows heart rate, with a dash until a strap is heard.
-5. **Settings** opens on **General**: the trainer and sensors, the slope you feel, the countdown (10, 5 or 3 seconds), coach, music, volume, time and weather, and graphics quality. **Personal** holds your nickname, weight, your bike's weight and colour, Strava and past rides. Then tap **Ride**.
+5. **Settings** opens on **General**: the trainer and sensors, the slope you feel, the countdown (10, 5 or 3 seconds), coach, music, volume, time and weather, and graphics quality. **Personal** holds your rider name, weight, your bike's weight and colour, Strava and past rides. **Select route** takes you back to the routes. Then tap **Ride solo**.
 6. Press **Start** when you are ready. The countdown runs, then the clock starts.
 
 The rider waits with one foot down, gets on when you push off, and shows when you push hard: on the flat they get low over the bars, uphill they stand on the pedals. They also stand now and then to grind up a steep ramp at low cadence. A message and a chime come 250 m before each climb. Stop pedalling and the bike coasts; at about 5 km/h the rider brakes at once and steps down onto one foot until you pedal again. That is only for show.
@@ -47,14 +47,14 @@ Each route is one entry in `js/routes.js` with two data files: the road, and the
 
 ## Riding with friends
 
-Open the **Group ride** tab, create a room and send the code or the invite link. Up to 6 riders, each on their own trainer. The host picks the stage, the time and the weather, brings everyone to the start line and presses **Start**; one clock then runs for all. In **Free roam**, friends can join at any time.
+Choose a route, tap **Group ride** beside **Ride solo**, create a room and send the code or the invite link. Up to 6 riders, each on their own trainer. The host picks the stage, the time and the weather, brings everyone to the start line and presses **Start**; one clock then runs for all. In **Free roam**, friends can join at any time.
 
 - Nothing in a room can end your ride. If the host leaves, or your connection stays down for 5 minutes, you ride on alone and still get your time, ride file and Strava upload.
 - A group ride does not pause. If your trainer drops out you roll to a stop while the others ride on.
 - Riders pass through each other, and there is no drafting.
 - Browsers connect straight to each other (WebRTC). The host's browser is the hub, so its page must stay open, and on a phone in front. PeerJS's free public server introduces the browsers to each other; no ride data goes through it. To use your own server, change `OPT` in `js/net.js`.
 - Some networks, mostly mobile data, refuse direct connections. The PeerJS library then tries PeerJS's shared relay servers, which come with no guarantee.
-- Friends see your nickname, colour, watts and cadence, and their devices can see your internet address. Your weight and heart rate are not sent.
+- Friends see your rider name, colour, watts and cadence, and their devices can see your internet address. Your weight and heart rate are not sent.
 - Each browser reports its own time and watts, so rooms are for friends, not for prizes.
 - To test locally, run a PeerServer on port 9777 and open the game from `localhost` with `?peer=9777`.
 
