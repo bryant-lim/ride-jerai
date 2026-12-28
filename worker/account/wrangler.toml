@@ -6,7 +6,7 @@ routes = [{ pattern = "kayuh.aidaya.my/account/*", zone_name = "aidaya.my" }]
 
 # The client ID is public (it is in every page that shows the Google button). There is no client secret.
 [vars]
-GOOGLE_CLIENT_ID = ""
+GOOGLE_CLIENT_ID = "434587696395-m01a5jolu85c6or5n266bg76eagj2q1m.apps.googleusercontent.com"
 
 [[d1_databases]]
 binding = "DB"
