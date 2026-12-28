@@ -18,7 +18,7 @@ Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving gam
 2. Close other apps that use the trainer (Zwift, OneLap, Magene Utility). Turn the pedals to wake it.
 3. The first screen asks for your trainer: tap **Connect** beside **Smart trainer** and pick it, or skip. Do not pair it in the system's Bluetooth settings. Then choose the route and the ride.
 4. **Sensors** are optional: heart rate, cadence and a power meter, over Bluetooth. Browsers cannot receive ANT+. A cadence sensor or power meter replaces the trainer's own reading. If it drops out, the trainer's reading is used until it is back. A power meter also works without a trainer, but then nothing changes the resistance. The riding panel always shows heart rate, with a dash until a strap is heard.
-5. **Settings** holds your weight, your bike's, the slope you feel and the countdown (10, 5 or 3 seconds). Then tap **Ride**.
+5. **Settings** opens on **General**: the trainer and sensors, the slope you feel, the countdown (10, 5 or 3 seconds), coach, music, volume, time and weather, and graphics quality. **Personal** holds your nickname, weight, your bike's weight and colour, Strava and past rides. Then tap **Ride**.
 6. Press **Start** when you are ready. The countdown runs, then the clock starts.
 
 The rider waits with one foot down, gets on when you push off, and shows when you push hard: on the flat they get low over the bars, uphill they stand on the pedals. They also stand now and then to grind up a steep ramp at low cadence. A message and a chime come 250 m before each climb. Stop pedalling and the bike coasts; at about 5 km/h the rider brakes at once and steps down onto one foot until you pedal again. That is only for show.
@@ -101,7 +101,7 @@ The game works without this. To turn it on, set up the small server in `worker/`
    ```bash
    npx wrangler secret put STRAVA_CLIENT_SECRET
    ```
-3. **Connect with Strava** appears in the **Settings** tab, under the sensors, for everyone. Strava limits how many riders an app may connect; the **i** beside it says so and explains how to upload the ride file by hand.
+3. **Connect with Strava** appears in the **Personal** tab of Settings for everyone. Strava limits how many riders an app may connect; the **i** beside it says so and explains how to upload the ride file by hand.
 
 Never put the client secret in a file in this repository.
 
