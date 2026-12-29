@@ -19,13 +19,16 @@ export class Grade {
   constructor() { this.el = document.getElementById('grad'); this.cv = this.el.querySelector('canvas'); this.q = k => this.el.querySelector(k); this.list = []; }
   // a, b: the ride's ends in riding order. free: no numbers, as there is no first or last climb
   set(road, a, b, feet, free) { this.road = road; this.a = a; this.b = b; this.u = b > a ? 1 : -1; this.free = free; this.list = climbs(road, a, b, feet); this.i = -1; this.top = 0; this.el.hidden = true; }
+  // climbs whose top is behind the rider, and all of the ride's. Nothing in free roam or on a ride without climbs
+  tally(s) { const n = this.list.length; return this.free || !n ? null : [this.list.filter(c => (s - c.b) * this.u >= 0).length, n]; }
+  ahead(s) { return this.list.find(c => (s - c.a) * this.u < 0)?.up || 0; } // metres gained by the next climb, 0 when none is left
   update(s, on) {
     const u = this.u, L = this.list; let i = on ? L.findIndex(c => (s - c.a) * u >= -SOON && (s - c.b) * u < 0) : -1; const was = L[this.i];
     if (i < 0 && on && was && (s - was.b) * u >= 0 && (s - was.b) * u < 60) i = this.i; // the top: stay a moment
     if (this.el.hidden !== i < 0) this.el.hidden = i < 0; if (i < 0) { this.i = -1; return; }
     const c = L[i], to = (c.a - s) * u, left = (c.b - s) * u;
     if (i !== this.i) { this.i = i; const st = getComputedStyle(this.el); this.ink = st.color; this.font = st.fontFamily; this.q('.k').textContent = this.free ? tl('Climb') : tl('Climb {i} of {n}', { i: i + 1, n: L.length }); this.q('.u').textContent = Math.round(c.up); this.q('.m').textContent = c.m < 995 ? Math.round(c.m / 10) * 10 : (c.m / 1000).toFixed(1); this.q('.mu').textContent = c.m < 995 ? 'm' : 'km'; this.q('.g').textContent = c.g.toFixed(1); }
-    const l = to > 0 ? tl('starts in {d}', { d: far(to) }) : left > 0 ? tl('{d} to the top', { d: far(left) }) : tl('Top of the climb'); if (this.txt !== l) this.q('.l').textContent = this.txt = l; this.draw(s, c);
+    const l = to > 0 ? tl('starts in {d}', { d: far(to) }) : left > 0 ? tl('{d} to the top', { d: far(left) }) : this.free ? tl('Top of the climb') : i + 1 < L.length ? tl('Climb {i} done, {n} to go', { i: i + 1, n: L.length - i - 1 }) : tl('Last climb done!'); if (this.txt !== l) this.q('.l').textContent = this.txt = l; this.draw(s, c);
   }
   draw(s, c) {
     const cv = this.cv, w = cv.clientWidth, h = cv.clientHeight, r = Math.min(3, devicePixelRatio || 1); if (!w) return; if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }

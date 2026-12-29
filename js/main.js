@@ -293,7 +293,7 @@ class App {
   // the coach speaks while the rider rides: not at the line, not standing still, not past the finish
   coachTick(dt) {
     const v = this.v, R = this.rider, u = R.dir, hill = RT.id === 'jerai', up = u > 0 || !hill, a = this.st ? hill ? Math.max(0, this.st.a) : this.st.a : hill ? Math.max(0, this.from) : this.from, b = this.st ? this.st.b : u > 0 ? this.road.len : 0; if (!this.ui.s.coach || this.phase !== 'race' && this.phase !== 'free') { if (this.coach.talking) this.coach.stop(); return; } if (v.vx < 1 || this.ended) return;
-    this.coach.update(dt, true, { grade: R.hill, before: u > 0 && v.s < RT.before, left: up ? (b - v.s) * u : 1e6, prog: up && (this.st || hill) ? (v.s - a) / ((b - a) || 1) : 0, top: this.st ? !!this.st.top : hill, jerai: hill, t: R.t });
+    this.coach.update(dt, true, { grade: R.hill, ahead: this.grade.ahead(v.s), left: up ? (b - v.s) * u : 1e6, prog: up && (this.st || hill) ? (v.s - a) / ((b - a) || 1) : 0, top: this.st ? !!this.st.top : hill, jerai: hill, t: R.t });
   }
   coachTry() { if (!this.ui.s.coach) return this.coach.stop(); this.snd.start(); this.snd.setVol(this.ui.s.vol); this.coach.say('c7'); } // switched on in the menu: let it be heard
   sim(dt) {
@@ -346,6 +346,7 @@ class App {
   hudRide() {
     const v = this.v, T = this.trainer, R = this.rider, S = this.ui.s, g = this.road.at(v.s, {}).g * R.dir * 100, H = this.hrm; $('rHs').className = H.bpm ? 'on' : ''; $('rH').textContent = H.bpm ?? '–'; $('rW').textContent = Math.round(R.w); $('rV').textContent = (v.vx * 3.6).toFixed(1); $('rG').textContent = (Math.abs(g) < .05 ? 0 : g).toFixed(1); { const c = this.test ? null : this.spin; $('rC').textContent = c == null ? '–' : Math.round(c); } $('rK').textContent = (R.w / S.kg).toFixed(1); $('rA').textContent = Math.round(R.avg); $('rD').textContent = (R.m / 1000).toFixed(1); $('rU').textContent = Math.round(R.gain); $('rUt').textContent = tl('m climbed');
     $('rS').textContent = this.test ? tl('Test ride: hold W or Go') : this.source === this.meter ? this.meter.st === 'on' ? '' : tl('Reconnecting to the power meter…') : T.st !== 'on' ? tl('Reconnecting to the trainer…') : !T.control ? tl('Trainer resistance is not following the road') : '';
+    const N = this.grade.tally(v.s), k = N ? N.join('/') : ''; if (this.nc !== k) { this.nc = k; const e = $('rN'); e.hidden = !N; if (N) { e.children[0].textContent = k; e.children[1].textContent = tl(N[1] > 1 ? 'climbs' : 'climb'); e.children[2].textContent = N[0] < N[1] ? tl('{n} to go', { n: N[1] - N[0] }) : tl('all done'); } }
     this.grade.update(v.s, this.phase === 'race' || this.phase === 'free');
   }
   hud(dt) {
