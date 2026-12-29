@@ -16,8 +16,8 @@ export const ridden = code => write(read().map(p => p.code === code ? { ...p, do
 export const drop = code => write(read().filter(p => p.code !== code));
 export const keep = p => { write([p, ...read().filter(q => q.code !== p.code)]); return p; };
 export const make = (at, ride, by, note) => keep(clean({ code: newCode(), at, ride, by, note, mine: true }));
-// what an invite link says: a plan, 'over' when its time has passed, or null for an ordinary room
-export function fromLink(q) { const p = q.has('at') && clean({ code: q.get('room'), at: +q.get('at') * 1000, ride: q.get('ride'), by: q.get('by') }); if (!p) return null; if (p.at + LATE < Date.now()) return 'over'; const o = read().find(o => o.code === p.code); return o?.done ? null : o?.mine ? o : keep(p); }
+// what an invite link says: a plan, 'over' when its time has passed, 'done' for our own that was ridden, or null for an ordinary room
+export function fromLink(q) { const p = q.has('at') && clean({ code: q.get('room'), at: +q.get('at') * 1000, ride: q.get('ride'), by: q.get('by') }); if (!p) return null; if (p.at + LATE < Date.now()) return 'over'; const o = read().find(o => o.code === p.code); return o?.done ? o.mine ? 'done' : null : o?.mine ? o : keep(p); }
 export const toLink = (u, p) => { const q = u.searchParams; q.set('room', p.code); q.set('at', Math.round(p.at / 1000)); q.set('ride', p.ride); if (p.by) q.set('by', p.by); return u.href; };
 export const door = p => Date.now() >= p.at - EARLY; // is the room open to come in?
 export const left = ms => { let s = Math.max(0, Math.ceil(ms / 1000)); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), z = n => String(n).padStart(2, '0'), m = Math.floor(s % 3600 / 60); s %= 60; return (d ? d + 'd ' : '') + (d || h ? `${h}:${z(m)}:${z(s)}` : `${m}:${z(s)}`); };
