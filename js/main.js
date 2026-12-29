@@ -131,7 +131,7 @@ class App {
     this.ghost.visible = false; this.elev(); this.climbs(); this.fsdUI(); this.readyUI();
   }
   // at the line: nothing runs until the rider presses Start, then the countdown gives time to get to the pedals
-  readyUI() { const on = this.state === 'drive' && this.phase === 'ready'; $('ready').hidden = !on; $('count').style.visibility = 'hidden'; const g = on && this.grp != null && !this.room.host; $('startB').hidden = !!g; if (on) { $('readyN').textContent = g ? tl('Waiting for {n} to press Start', { n: this.room.players[0]?.nick || tl('the host') }) : tl('{n} second countdown', { n: this.ui.s.cd }) + (this.grp != null ? `\n${tl('You start everyone.')}` : ''); if (!g) $('startB').focus({ preventScroll: true }); } }
+  readyUI() { const on = this.state === 'drive' && this.phase === 'ready'; $('ready').hidden = !on; $('count').style.visibility = 'hidden'; const g = on && this.grp != null && !this.room.host; $('startB').hidden = !!g; if (on) { $('readyN').textContent = g ? tl('Waiting for {n} to press Start', { n: this.room.players[0]?.nick || tl('the host') }) : tl('{n} second countdown', { n: this.ui.s.cd }) + (this.grp != null ? `\n${tl('You start everyone.')}` : ''); if (!g) $('startB').focus({ preventScroll: true }); } this.ui.due(); }
   begin() { if (this.phase !== 'ready' || this.paused || this.hold && this.grp == null) return; if (this.grp != null) { if (this.room.host) this.room.begin(this.ui.s.cd); return; } this.phase = 'count'; this.cd = this.ui.s.cd; this.readyUI(); $('count').textContent = this.cd; $('count').style.visibility = 'visible'; if (this.cd < 4) this.snd.beep(false); }
   cls() { return this.ride ? 'ride' : this.usedFsd ? 'fsd' : this.driftUsed ? 'drift' : 'std'; }
   finish() {
