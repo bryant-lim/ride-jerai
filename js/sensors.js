@@ -77,7 +77,7 @@ class Sensor {
   async dropped() { // the ride goes on without it
     if (this.st !== 'on') return; const run = this.run; this.state('lost'); while (run === this.run && this.st === 'lost') { try { await this.open(run); } catch { await sleep(2000); } }
   }
-  disconnect(keep) { this.run++; const m = known(this.constructor.key); if (m && !keep) remember(this.constructor.key, { ...m, auto: false }); /* let go on purpose: leave it so next time */ try { this.dev?.gatt.disconnect(); } catch { } this.clear(); this.state('off'); }
+  disconnect(keep) { this.run++; const m = known(this.constructor.key); if (m && !keep) remember(this.constructor.key, { ...m, auto: false }); /* let go on purpose: leave it so next time */ this.st = 'off'; /* first: browsers report the drop at once, and dropped() would connect again */ try { this.dev?.gatt.disconnect(); } catch { } this.clear(); this.state('off'); }
 }
 export class Hrm extends Sensor {
   static key = 'hrm'; static service = HR; static measure = HR_MEASURE; static hold = 5000; static label = 'Heart rate'; static silent = 'The heart rate sensor did not answer. Wear it, close other apps that use it and try again.';
