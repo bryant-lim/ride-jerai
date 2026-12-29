@@ -2,7 +2,7 @@
 // In: power, cadence and speed. Out: the gradient of the road, sent as "indoor bike simulation parameters".
 import { clamp } from './util.js';
 import { every, stop, sleep } from './clock.js';
-import { CPS, CP_MEASURE, Crank, parsePower, enlist, taken, TAKEN, choose, reach, known, remember } from './sensors.js';
+import { CPS, CP_MEASURE, Crank, parsePower, enlist, taken, TAKEN, choose, reach, known, remember, uuid, hear, why } from './sensors.js';
 const FTMS = 0x1826, BIKE_DATA = 0x2ad2, CONTROL = 0x2ad9;
 const OP = { request: 0x00, start: 0x07, sim: 0x11, reply: 0x80 }, OK = 1, NO_CONTROL = 5;
 export const MAX_GRADE = 15, MIN_GRADE = -10; // per cent. 15 is the steepest slope the T200 can simulate
@@ -42,21 +42,21 @@ export class Trainer {
     if (this.st !== 'off') return; const dev = old || await choose(this, 'trainer', [{ services: [FTMS] }, { services: [CPS] }, { namePrefix: 'Magene' }, { namePrefix: 'MAGENE' }, { namePrefix: 'T200' }], [FTMS, CPS]); if (!dev || this.st !== 'off') return;
     if (taken(dev, this)) return this.state('off', TAKEN);
     const run = ++this.run; this.dev = dev; this.name = dev.name || 'Trainer'; this.state('linking');
-    dev.ongattserverdisconnected = () => this.dropped();
-    try { await this.open(run); remember('trainer', { id: dev.id, name: dev.name || '', auto: true }); this.tell?.('on'); } catch (e) { console.warn('trainer', e); if (run !== this.run) return; /* cancelled: a newer attempt decides */ if (!old) this.tell?.('no'); /* one from an earlier visit may just be asleep */ this.disconnect(true); this.state('off', 'The trainer did not answer. Close other apps that use it, spin the pedals and try again.'); }
+    hear(dev, 'gattserverdisconnected', () => this.dropped());
+    try { await this.open(run); remember('trainer', { id: dev.id, name: dev.name || '', auto: true }); this.tell?.('on'); } catch (e) { console.warn('trainer', e); if (run !== this.run) return; /* cancelled: a newer attempt decides */ if (!old) this.tell?.('no'); /* one from an earlier visit may just be asleep */ this.disconnect(true); this.state('off', 'The trainer did not answer. Close other apps that use it, spin the pedals and try again.' + why(e)); }
   }
   async open(run) {
     const S = await reach(this.dev); if (run !== this.run) throw new Error('cancelled'); this.clear(); this.ctl = null; this.control = false; this.q = Promise.resolve();
-    let f = null; try { f = await S.getPrimaryService(FTMS); } catch { }
+    let f = null; try { f = await S.getPrimaryService(uuid(FTMS)); } catch { }
     if (f) {
-      await this.listen(await f.getCharacteristic(BIKE_DATA), d => { const o = parseBikeData(d); if (o.w != null) { this.w = o.w; this.at = performance.now(); } if (o.rpm != null) this.rpm = o.rpm; if (o.kmh != null) this.wheel(o.kmh); });
-      try { const c = await f.getCharacteristic(CONTROL); await this.listen(c, d => { if (d.getUint8(0) === OP.reply) this.reply?.(d.getUint8(1), d.getUint8(2)); }); this.ctl = c; await this.take(); } catch (e) { console.warn('trainer control', e); }
+      await this.listen(await f.getCharacteristic(uuid(BIKE_DATA)), d => { const o = parseBikeData(d); if (o.w != null) { this.w = o.w; this.at = performance.now(); } if (o.rpm != null) this.rpm = o.rpm; if (o.kmh != null) this.wheel(o.kmh); });
+      try { const c = await f.getCharacteristic(uuid(CONTROL)); await this.listen(c, d => { if (d.getUint8(0) === OP.reply) this.reply?.(d.getUint8(1), d.getUint8(2)); }); this.ctl = c; await this.take(); } catch (e) { console.warn('trainer control', e); }
     } else { // no trainer service, only a power meter's
-      const k = new Crank(), p = await S.getPrimaryService(CPS); await this.listen(await p.getCharacteristic(CP_MEASURE), d => { const o = parsePower(d); this.w = o.w; this.at = performance.now(); if (o.crank) { k.add(o.crank); this.rpm = k.at(); } });
+      const k = new Crank(), p = await S.getPrimaryService(uuid(CPS)); await this.listen(await p.getCharacteristic(uuid(CP_MEASURE)), d => { const o = parsePower(d); this.w = o.w; this.at = performance.now(); if (o.crank) { k.add(o.crank); this.rpm = k.at(); } });
     }
-    if (run !== this.run || !this.dev.gatt.connected) throw new Error('disconnected'); stop(this.iv); this.iv = every(1000, () => this.push()); this.state('on');
+    if (run !== this.run || this.dev.gatt.connected === false) throw new Error('disconnected'); stop(this.iv); this.iv = every(1000, () => this.push()); this.state('on');
   }
-  async listen(c, f) { c.oncharacteristicvaluechanged = e => f(e.target.value); await c.startNotifications(); }
+  async listen(c, f) { hear(c, 'characteristicvaluechanged', e => f(e?.target?.value || c.value)); await c.startNotifications(); }
   async take() { this.control = await this.send([OP.request]) === OK; if (this.control) await this.send([OP.start]); }
   // one command at a time: the trainer answers each before it takes the next. Resolves to its result code, or 0 for no answer
   send(bytes) {
