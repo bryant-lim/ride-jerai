@@ -10,5 +10,9 @@ export class Segs {
     for (const [id, n, x, y] of this.list) if ((y - x) * u > 0 && over(x) && !this.on.some(e => e.id === id)) this.on.push({ id, n, a: x, b: y, at: at(x) });
     return out;
   }
-  now(k = 2) { return this.on.map(e => ({ n: e.n, t: this.t - e.at, left: Math.abs(e.b - this.s) })).sort((x, y) => x.left - y.left).slice(0, k); } // the nearest finishes first
+  // the one that matters at s, riding towards u with the ride ending at end: under way (the nearest to finish), or the next to start. n is empty when none is left. m: metres to its end or its start
+  near(s, u, end) {
+    const fits = b => (end - b) * u > -15, by = (x, y) => x.m - y.m, on = this.on.filter(e => fits(e.b) && (e.b - s) * u > 0).map(e => ({ on: true, n: e.n, m: Math.abs(e.b - s) })).sort(by)[0]; if (on) return on;
+    return this.list.filter(([, , a, b]) => (b - a) * u > 0 && (a - s) * u > 0 && fits(b)).map(([, n, a, b]) => ({ on: false, n, m: Math.abs(a - s), len: Math.abs(b - a) })).sort((x, y) => by(x, y) || x.len - y.len)[0] || { on: false, n: '', m: 0 };
+  }
 }
