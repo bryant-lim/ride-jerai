@@ -1,4 +1,4 @@
-// Strava's segments along the road, timed while riding. Each is [number on Strava, name, from, to] in metres of road; from > to is ridden backwards.
+// Kayuh's own climbs along the road, timed while riding. Each is [key, name, from, to] in metres of road; from > to is ridden backwards.
 export class Segs {
   constructor(list) { this.list = list; this.reset(); }
   reset() { this.on = []; this.done = []; this.s = null; this.t = 0; } // under way, finished on this ride, and where the rider was a moment ago

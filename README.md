@@ -44,13 +44,13 @@ Without a trainer, hold W (or Go on a phone) to try a ride at 200 W. Test rides 
 
 **Full ride** starts 5 km north of the climb. It follows the line of Federal Route 1 from OpenStreetMap, at 6 to 12 m above sea level until the last 500 m, which rise to the foot of the climb at 21 m. The heights are smoothed elevation data. The road surface, its two-lane width, the trees and the street lamps there are made up, not surveyed. **Full climb** starts at the foot of the mountain.
 
-**Fraser's Hill** is the road from Kuala Kubu Bharu past the Selangor Dam lake and The Gap to the clock tower (Federal Routes 55 and 56 from OpenStreetMap), 36.6 km with 1,124 m of climbing. Heights are those recorded on a real ride; a survey puts the hilltop about 70 m higher. 20 Strava segments are timed on it. The lake outline and buildings near the road are from OpenStreetMap, the hills from the AWS terrain tiles. The clock tower stands in its real place, but its look follows a photo, not measurements.
+**Fraser's Hill** is the road from Kuala Kubu Bharu past the Selangor Dam lake and The Gap to the clock tower (Federal Routes 55 and 56 from OpenStreetMap), 36.6 km with 1,124 m of climbing. Heights are those recorded on a real ride; a survey puts the hilltop about 70 m higher. 5 climbs are timed on the way. The lake outline and buildings near the road are from OpenStreetMap, the hills from the AWS terrain tiles. The clock tower stands in its real place, but its look follows a photo, not measurements.
 
-**Dragon Back** is a closed loop, ridden anticlockwise, or clockwise in reverse: Persiaran Mokhtar Dahari (B49), Jalan Bukit Cerakah (1210 and B1), Jalan Bukit Cerakah 2, Jalan Paip and back up Persiaran Mokhtar Dahari, on the line from OpenStreetMap. The full loop climbs 217 m either way, and the Dragon Back stretch 97 m, or 99 m in reverse. Heights are those recorded on a real ride, with the 3.8 m its altimeter drifted over the loop taken out and its 7 s delay corrected, which a second ride the other way round and survey data both show; the height above sea level is matched to survey data and may be a few metres off. 16 Strava segments are timed on it, 8 each way. The start and finish lines are 130 m apart. Where the real road has two carriageways the game shows one two-lane road, and most buildings of the towns are not there.
+**Dragon Back** is a closed loop, ridden anticlockwise, or clockwise in reverse: Persiaran Mokhtar Dahari (B49), Jalan Bukit Cerakah (1210 and B1), Jalan Bukit Cerakah 2, Jalan Paip and back up Persiaran Mokhtar Dahari, on the line from OpenStreetMap. The full loop climbs 217 m either way, and the Dragon Back stretch 97 m, or 99 m in reverse. Heights are those recorded on a real ride, with the 3.8 m its altimeter drifted over the loop taken out and its 7 s delay corrected, which a second ride the other way round and survey data both show; the height above sea level is matched to survey data and may be a few metres off. 10 climbs are timed on the way, 5 in each direction. The start and finish lines are 130 m apart. Where the real road has two carriageways the game shows one two-lane road, and most buildings of the towns are not there.
 
-**Hantu – Perez – Kongkoi** follows the road's line from OpenStreetMap (B116, B19, B32 and N32), at heights recorded on a real ride. 20 Strava segments on it, in both directions, are timed as you ride: the time runs on screen, and the summary lists them. Best times stay in this browser. They are placed to within about 100 m and nothing is entered on Strava's leaderboards. Buildings near the road are from OpenStreetMap; trees, lamps, arches and road surface are made up. Changing route keeps the trainer connected.
+**Hantu – Perez – Kongkoi** follows the road's line from OpenStreetMap (B116, B19, B32 and N32), at heights recorded on a real ride. 10 climbs on it, in both directions, are timed as you ride: the time runs on screen, and the summary lists them. They are Kayuh's own, found from the shape of the road and named after the places there, not Strava segments. Best times stay in this browser, or in your account if you sign in. Buildings near the road are from OpenStreetMap; trees, lamps, arches and road surface are made up. Changing route keeps the trainer connected.
 
-**Kongkoi – Chennah – Perez** is made the same way (N25, N32 and the kampung road between them), with 15 Strava segments. Its last 13 km are the same road as Perez to Kongkoi on the route above.
+**Kongkoi – Chennah – Perez** is made the same way (N25, N32 and the kampung road between them), with 10 timed climbs. Its last 13 km are the same road as Perez to Kongkoi on the route above.
 
 Each route is one entry in `js/routes.js` with two data files: the road, and the ground around it.
 
@@ -118,7 +118,7 @@ No email address is stored. A rider can delete everything online in **Settings**
 
 ## Automatic upload to Strava
 
-The game works without this. To turn it on, set up the small server in `worker/` once. It keeps the app's secret out of the public page and stores nothing itself.
+The game works without this. To turn it on, set up the small server in `worker/` once. It keeps the app's secret out of the public page. The rider's Strava access stays in an encrypted cookie in their browser.
 
 1. **Strava:** create an app at [strava.com/settings/api](https://www.strava.com/settings/api). Set *Authorization Callback Domain* to `kayuh.aidaya.my`. Strava asks for a paid subscription to use its API, and a new app may only let its owner connect at first.
 2. **Cloudflare:** `kayuh.aidaya.my` must be proxied (orange cloud). Then, in the `worker` folder:
@@ -136,6 +136,8 @@ The game works without this. To turn it on, set up the small server in `worker/`
    npx wrangler secret put STRAVA_CLIENT_SECRET
    ```
 3. **Connect with Strava** appears in the **My profile** tab of Settings for everyone. Strava limits how many riders an app may connect; the **i** beside it says so and explains how to upload the ride file by hand.
+
+**Webhook:** once a day (the cron in `worker/wrangler.toml`) the server makes sure Strava's webhook points at it, and creates it if it is missing. Strava then tells it when a rider removes Kayuh on Strava's side. It notes a scrambled rider number in the table `strava_left`, and that rider's next visit deletes the cookie. News about activities is ignored. An upload is checked on at most 7 times, further and further apart.
 
 Never put the client secret in a file in this repository.
 
