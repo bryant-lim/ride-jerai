@@ -15,7 +15,7 @@ Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving gam
 
 ## Riding with a trainer
 
-1. Open the page in Chrome or Edge on a computer, or Chrome on Android. Safari and Firefox have no Web Bluetooth.
+1. Open the page in Chrome or Edge on a computer, or Chrome on Android. Safari and Firefox have no Web Bluetooth. On iPhone or iPad, use the free [Bluefy](https://apps.apple.com/app/id1492822055) browser (not fully tested yet).
 2. Close other apps that use the trainer (Zwift, OneLap, Magene Utility). Turn the pedals to wake it.
 3. The first screen asks for your trainer: tap **Connect** beside **Smart trainer** and pick it, or skip. Do not pair it in the system's Bluetooth settings. Then choose the route and the ride.
 4. **Sensors** are optional: heart rate, cadence and a power meter, over Bluetooth. Browsers cannot receive ANT+. A cadence sensor or power meter replaces the trainer's own reading. If it drops out, the trainer's reading is used until it is back. A power meter also works without a trainer, but then nothing changes the resistance. The riding panel always shows heart rate, with a dash until a strap is heard.

@@ -9,7 +9,7 @@ import { t } from './i18n.js';
 import { WX } from './atmos.js';
 import { RT, ROUTES, ALL, CARDS, STAGES, STARTS, useRoute, routeOf, roadsOf, cardOf } from './routes.js';
 import { PROFILES } from './fsd.js';
-import { Trainer } from './trainer.js';
+import { Trainer, IOS } from './trainer.js';
 import { known } from './sensors.js';
 import { MAX, CODE_LEN, cleanCode } from './net.js';
 import { plans, drop, make, fromLink, toLink, rideKey, rideOf, door, left, EARLY, LATE, AHEAD } from './plan.js';
@@ -32,7 +32,7 @@ const list = rows => `<dl class="req">${rows.map(([a, b]) => `<dt>${a}</dt><dd>$
 const NEEDS = `<h3>What you need to ride</h3>${list([
   ['Laptop or desktop', 'At least a 4-core processor and 4 GB RAM. Recommended: 8 cores and 8 GB RAM.'],
   ['Android phone or tablet', 'At least 4 GB RAM. Recommended: 6 GB or more, from the last three years.'],
-  ['Browser', 'Chrome or Edge on a computer, Chrome on Android. iPhone, iPad, Safari and Firefox cannot connect to a trainer.'],
+  ['Browser', 'Chrome or Edge on a computer, Chrome on Android. On iPhone or iPad, only the free Bluefy browser can connect to a trainer, and it is not fully tested yet. Safari and Firefox cannot.'],
   ['Trainer', 'A Bluetooth smart trainer. Tested only on the Magene T200 so far.'],
   ['Internet', 'Needed to load the game. The first visit downloads less than 10 MB.']])}
   <h3>If it lags</h3><p class="note">Open General, set Graphics quality to Low, then reload the page. Close other tabs and apps, and keep a laptop plugged in.</p>
@@ -191,7 +191,7 @@ export class UI {
   trainer(msg) { // the connect button and its line of status
     this.kit();
     const T = this.app.trainer, b = $('btB'); if (!b) return; delete b.dataset.sure; const ok = Trainer.supported; b.disabled = !ok; b.className = T.st === 'off' && ok ? 'pri' : ''; b.textContent = t(T.st === 'off' ? 'Connect' : T.st === 'linking' ? 'Cancel' : 'Disconnect'); b.setAttribute('aria-label', `${b.textContent}: ${t('Smart trainer')}`);
-    $('btS').textContent = msg ? t(msg) : !ok ? t('This browser cannot reach Bluetooth trainers. Use Chrome or Edge on a computer or an Android phone.') : T.st === 'linking' ? t('Connecting…') : T.st === 'lost' ? t('Reconnecting to the trainer…') : T.st === 'on' ? t(T.control ? '{n} is connected. Its resistance will follow the road.' : '{n} is connected and sends power, but does not accept gradients.', { n: T.name }) : t(T.err || (known('trainer')?.name ? 'Last time: {n}. Turn the pedals to wake it, then connect.' : 'Wake the trainer by turning the pedals, close other cycling apps, then connect.'), { n: known('trainer')?.name });
+    $('btS').textContent = msg ? t(msg) : !ok ? t(IOS ? 'This browser cannot reach Bluetooth trainers. On iPhone or iPad, use the Bluefy browser.' : 'This browser cannot reach Bluetooth trainers. Use Chrome or Edge on a computer or an Android phone.') : T.st === 'linking' ? t('Connecting…') : T.st === 'lost' ? t('Reconnecting to the trainer…') : T.st === 'on' ? t(T.control ? '{n} is connected. Its resistance will follow the road.' : '{n} is connected and sends power, but does not accept gradients.', { n: T.name }) : t(T.err || (known('trainer')?.name ? 'Last time: {n}. Turn the pedals to wake it, then connect.' : 'Wake the trainer by turning the pedals, close other cycling apps, then connect.'), { n: known('trainer')?.name });
   }
   sensors() { // a row each: name, what it says, and its button
     this.kit();

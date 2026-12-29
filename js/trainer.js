@@ -24,6 +24,8 @@ export function simBytes(grade) {
   b.setInt16(3, Math.round(clamp(grade, MIN_GRADE, MAX_GRADE) * 100), true); b.setUint8(5, Math.round(CRR * 1e4)); b.setUint8(6, Math.round(CWA * 100)); return b.buffer;
 }
 
+// Apple gives web pages no Bluetooth. On an iPhone or iPad only a browser that brings its own can reach a trainer
+export const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1, BLUEFY = 'https://apps.apple.com/app/id1492822055';
 export class Trainer {
   // st: off, linking, on, lost (dropped out, trying to get back). control: whether the trainer accepts gradients
   constructor(onState) { this.onState = onState; this.st = 'off'; this.err = ''; this.name = ''; this.control = false; this.want = 0; this.run = 0; this.clear(); enlist(this); }
