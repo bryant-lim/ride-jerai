@@ -42,7 +42,7 @@ export default {
       if (at === 'logout' && q.method === 'POST') { await fetch(web + '/oauth/deauthorize', { method: 'POST', headers }).catch(() => { }); return json({ ok: true }, 200, crumb(KEYS, '', 0)); }
       let r; if (at === 'upload' && q.method === 'POST') {
         const file = await q.arrayBuffer(), h = new Uint8Array(file, 0, Math.min(12, file.byteLength)); if (file.byteLength > MOST || h.length < 12 || dec.decode(h.subarray(8, 12)) !== '.FIT') return json({ error: 'file' }, 400, set);
-        const f = new FormData(), ride = (u.searchParams.get('ride') || '').replace(/\D/g, '').slice(0, 12); f.set('file', new Blob([file]), `kayuh-jerai-${ride}.fit`); f.set('data_type', 'fit'); f.set('trainer', '1'); f.set('external_id', `kayuh-jerai-${ride}`); f.set('name', (u.searchParams.get('name') || 'Kayuh Jerai').slice(0, 80));
+        const f = new FormData(), ride = (u.searchParams.get('ride') || '').replace(/\D/g, '').slice(0, 12); f.set('file', new Blob([file]), `kayuh-jerai-${ride}.fit`); f.set('data_type', 'fit'); /* no 'trainer': with it Strava shows no map and 0 m climbed. The file itself says virtual ride */ f.set('external_id', `kayuh-jerai-${ride}`); f.set('name', (u.searchParams.get('name') || 'Kayuh Jerai').slice(0, 80));
         r = await fetch(api + '/uploads', { method: 'POST', headers, body: f });
       } else if (at.startsWith('upload/') && q.method === 'GET') r = await fetch(`${api}/uploads/${at.slice(7)}`, { headers }); else return json({ error: 'method' }, 405, set);
       if (r.status === 401) return json({ error: 'sign in' }, 401, crumb(KEYS, '', 0)); if (r.status === 429) return json({ error: 'busy' }, 429, set); if (r.status === 402 || r.status === 403) return json({ error: 'limit' }, 403, set);
