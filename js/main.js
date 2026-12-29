@@ -137,7 +137,7 @@ class App {
   finish() {
     this.phase = 'done'; this.log?.finish(this.v); this.sync(); this.account.sync(); this.snd.win(); const S = this.ui.s, km = Math.abs(this.st.b - this.st.a) / 1000, r = { nick: S.nick, stage: this.key0, down: this.sd < 0, cls: this.cls(), pid: S.pid, t: +this.clk.toFixed(3), avg: Math.round(km / this.clk * 3600), top: Math.round(this.top), wx: this.weather().n.split(',')[0], when: hhmm((this.now() + 288e5) % 864e5 / 36e5), color: S.color, pts: Math.round(this.pts), at: Date.now() }; if (r.cls === 'fsd') { r.fsd = this.dF / Math.max(1, this.dT); r.mad = this.dM / Math.max(1, this.dF); r.roast = roast(r); } if (this.ride) { r.w = Math.round(this.rider.avg); r.kJ = Math.round(this.rider.kJ); this.sum = this.tally(); } this.result = r; this.fig = this.figures;
     if (!this.gd || this.gd.t > r.t) if (r.cls !== 'fsd' && !this.ride) try { localStorage.setItem(this.gk, JSON.stringify({ t: r.t, r: this.rec })); } catch { }
-    { const b = this.best0 = this.test ? { test: true } : this.ui.submit(r); if (this.grp != null) this.room.fin(r.t, r.w, this.test); setTimeout(() => { if (this.state !== 'drive' || this.phase !== 'done' || this.result !== r) return; this.end.show(); }, 1500); }
+    { const b = this.best0 = this.test ? { test: true } : this.ui.submit(r); if (this.grp != null) { this.room.fin(r.t, r.w, this.test); this.ui.ridden(this.room.code); } setTimeout(() => { if (this.state !== 'drive' || this.phase !== 'done' || this.result !== r) return; this.end.show(); }, 1500); }
   }
   // a finished ride goes to Strava at once. One ended early waits for the rider's yes
   sync() { const r = this.log && this.strava.st === 'on' && rides().find(r => r.id === this.log.info.id); if (r && !r.q && r.sent == null) this.strava.queue(r.id); }
@@ -201,7 +201,7 @@ class App {
     if (this.phase === 'done') return; if (!this.under) return this.endRide(); this.hold = false; this.ui.modal(`<h2>End this ride?</h2><p data-nt>${tl('{k} km in {t} so far.', { k: (this.rider.m / 1000).toFixed(1), t: hms(this.clk) })}</p><div class="btns"><button data-m="x" class="pri">Keep riding</button><button data-m="end">End ride</button></div>`, k => { this.ui.close(); if (k === 'end') this.endRide(); });
   }
   endRide() {
-    if (this.state !== 'drive') return; this.ui.close(); this.paused = this.hold = false; if (!this.under) return this.toMenu(); this.phase = 'done'; this.result = null; this.fig = this.figures; if (this.grp != null) this.room.out({ t: this.fig.t, m: this.fig.m, w: this.fig.w });
+    if (this.state !== 'drive') return; this.ui.close(); this.paused = this.hold = false; if (!this.under) return this.toMenu(); this.phase = 'done'; this.result = null; this.fig = this.figures; if (this.grp != null) { this.room.out({ t: this.fig.t, m: this.fig.m, w: this.fig.w }); this.ui.ridden(this.room.code); }
     this.sum = this.tally(); this.log?.save(); this.trainer.want = 0; this.snd.gate(); this.end.show();
   }
   tally() { // the figures of the ride, as they stand now

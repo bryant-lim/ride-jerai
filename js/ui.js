@@ -12,7 +12,7 @@ import { PROFILES } from './fsd.js';
 import { Trainer } from './trainer.js';
 import { known } from './sensors.js';
 import { MAX, CODE_LEN, cleanCode } from './net.js';
-import { plans, drop, make, fromLink, toLink, rideKey, rideOf, door, left, EARLY, SOON, LATE, AHEAD } from './plan.js';
+import { plans, ridden, drop, make, fromLink, toLink, rideKey, rideOf, door, left, EARLY, SOON, LATE, AHEAD } from './plan.js';
 import { every } from './clock.js';
 import { rides, rideRows, rowsOf, dropRide, markSaved, fitFile, rideName } from './log.js';
 const $ = i => document.getElementById(i);
@@ -52,10 +52,11 @@ export class UI {
   }
   locked(k) { const r = this.app.room; return !!r && ['route', 'mode', 'stage', 'live', 'wx', 'hour', 'start'].includes(k) && (!r.host || r.phase === 'race'); } // the host decides, and not in the middle of a ride
   // ---- planned group rides ----
+  ridden(code) { ridden(code); if (this.plan?.code === code) this.plan = null; } // done, or ended early: it is no longer a plan
   when(at) { const d = new Date(at), day = (a, b) => a.toDateString() === b.toDateString(), T = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); return `${day(d, n) ? t('Today') : day(d, m) ? t('Tomorrow') : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, ${T}`; }
   rideName(k) { const r = rideOf(k); if (r.free) return `${ROUTES[r.route].n}: ${t('Free roam')}, ${t(ROUTES[r.route].starts[r.start][0])}`; const s = ALL[r.stage]; return `${ROUTES[routeOf(r.stage)].n}: ${t(s.n)}, ${(Math.abs(s.b - s.a) / 1000).toFixed(1)} km`; }
   planLink(p) { const u = new URL(location.href), d = u.searchParams.get('peer'); u.search = ''; u.hash = ''; if (d) u.searchParams.set('peer', d); return toLink(u, p); }
-  planRow(p, a = 'data-r="p-open"') { return `<button class="pr" ${a} data-id="${esc(p.code)}"><b data-nt>${esc(this.when(p.at))}</b><small data-nt>${esc(this.rideName(p.ride))}${p.mine ? '' : p.by ? ', ' + this.say('with {n}', { n: p.by }) : ''}</small></button>`; }
+  planRow(p, a = 'data-r="p-open"') { return `<button class="pr" ${a} data-id="${esc(p.code)}"><b data-nt>${esc(this.when(p.at))}${Date.now() > p.at ? ', ' + t('started') : ''}</b><small data-nt>${esc(this.rideName(p.ride))}${p.mine ? '' : p.by ? ', ' + this.say('with {n}', { n: p.by }) : ''}</small></button>`; }
   planPane() { // one planned ride: what, when, how long to go
     const p = this.plan, o = this.app.opening, on = door(p), late = Date.now() > p.at, open = this.when(p.at - EARLY).split(', ').pop(); this.pst = this.planState();
     return `${this.rmsg ? `<p class="warn" role="alert">${esc(t(this.rmsg))}</p>` : ''}<div class="pn"><h3>Planned group ride</h3><b data-nt>${esc(this.when(p.at))}</b><p data-nt>${esc(this.rideName(p.ride))}</p>${p.mine || !p.by ? '' : `<p data-nt>${this.say('with {n}', { n: p.by })}</p>`}<div class="ct"><small id="plL" data-nt></small><span id="plT" data-nt></span></div></div>
@@ -111,7 +112,7 @@ export class UI {
       this.pane(); $('pane').scrollTop = 0; return this.planTick();
     }
     if (k === 'kit') { this.part = 'jerseyC'; this.go('Me'); $('colH').scrollIntoView({ block: 'start' }); $('colH').focus({ preventScroll: true }); return; } if (k === 't-Friends') return this.go('Friends');
-    if (k === 'cancel') { this.planOff = true; const o = A.opening; if (o) { A.opening = null; o.leave(); this.restore(); } this.rmsg = ''; return this.pane(); } if (!r && !(this.plan && (k === 'copy' || k === 'share'))) return; if (k === 'leave') { this.code = ''; if (this.plan?.code === r.code && r.race.n) { drop(r.code); this.plan = null; } /* ridden */ A.roomLeave(); } else if (k === 'lobby') r.lobby(); else if (k === 'kick') r.kick(+b.dataset.id); else if (k.startsWith('t-')) { this.go(k.slice(2)); if (this.tab === 'Trainer') $('skyH').scrollIntoView(); }
+    if (k === 'cancel') { this.planOff = true; const o = A.opening; if (o) { A.opening = null; o.leave(); this.restore(); } this.rmsg = ''; return this.pane(); } if (!r && !(this.plan && (k === 'copy' || k === 'share'))) return; if (k === 'leave') { this.code = ''; if (this.plan?.code === r.code && r.race.n) this.ridden(r.code); /* ridden */ A.roomLeave(); } else if (k === 'lobby') r.lobby(); else if (k === 'kick') r.kick(+b.dataset.id); else if (k.startsWith('t-')) { this.go(k.slice(2)); if (this.tab === 'Trainer') $('skyH').scrollIntoView(); }
     else if (k === 'copy') { try { await navigator.clipboard.writeText(`${this.invite()}\n\n${this.link()}`); b.textContent = t('Copied. Paste it in your chat'); } catch { this.modal(`<h2>Copy this invite</h2><p data-nt style="user-select:all;-webkit-user-select:all;overflow-wrap:anywhere;white-space:pre-line">${esc(`${this.invite()}\n\n${this.link()}`)}</p><div class="btns"><button data-m="x" class="pri">Close</button></div>`, () => this.close()); } }
     else if (k === 'share') { try { await navigator.share({ title: 'Kayuh', text: this.invite(), url: this.link() }); } catch { } }
   }
