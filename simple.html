@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Kayuh Simple</title><link rel="icon" href="icons/kayuh-192.png">
+<script type="importmap">{"imports":{"./js/util.js":"./js/maths.js?v=f6c1602c","./js/trainer.js":"./js/trainer.js?v=f6c1602c","./js/sensors.js":"./js/sensors.js?v=f6c1602c","./js/clock.js":"./js/clock.js?v=f6c1602c","./js/erg.js":"./js/erg.js?v=f6c1602c"}}</script>
+<style>
+:root{color-scheme:light dark;--bg:#f3f5f8;--card:#fff;--ink:#141821;--mute:#5a6270;--line:#d9dee6;--fill:#e8eaee;--pri:#3c69e1;--warn:#a33a00}
+@media(prefers-color-scheme:dark){:root{--bg:#10141b;--card:#1a202a;--ink:#f1f4f8;--mute:#a2acba;--line:#303846;--fill:#2a323f;--warn:#ffb082}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:24px;line-height:1.2;margin:0 0 4px}h2{font-size:17px;margin:24px 0 8px}p{margin:6px 0;color:var(--mute)}
+button{min-height:48px;border:0;border-radius:10px;background:var(--fill);color:var(--ink);font:600 16px system-ui,sans-serif;padding:0 16px;cursor:pointer}button.pri{background:var(--pri);color:#fff}button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid var(--pri);outline-offset:2px}button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--pri)}
+.wide{width:100%}.row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0;background:var(--card);border-radius:14px;padding:16px;text-align:center}.nums b{display:block;font-size:44px;line-height:1.05;font-variant-numeric:tabular-nums}.nums small{color:var(--mute)}
+#say{min-height:48px;color:var(--ink);font-weight:600}#err{color:var(--warn)}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:8px 4px;border-bottom:1px solid var(--line);font-size:14px}ol{margin:6px 0;padding-left:22px;color:var(--mute)}
+</style></head><body><main>
+<h1>Kayuh Simple</h1><p>Workouts without the 3D world are coming to this page. First, this test checks whether your trainer can hold the watts Kayuh asks for. It takes about 4 minutes.</p>
+<button id="con" class="pri wide">Connect trainer</button><p id="err" role="status"></p>
+<div class="nums"><div><small>Target</small><b id="t">–</b><small>watts</small></div><div><small>You</small><b id="w">–</b><small>watts</small></div><div><small>Cadence</small><b id="c">–</b><small>rpm</small></div></div>
+<p id="say" role="status">Connect your trainer first.</p>
+<button id="go" class="pri wide" disabled>Start the 4-minute test</button>
+<h2>Or set the watts yourself</h2><div class="row"><button data-w="100" disabled>100</button><button data-w="150" disabled>150</button><button data-w="200" disabled>200</button><button id="off" disabled>Off</button></div>
+<h2>How to do it</h2><ol><li>Close other cycling apps.</li><li>Use an easy gear, and do not change gear during the test.</li><li>Pedal at a steady 80 to 90 rpm.</li><li>Stop at any time if it feels wrong. The resistance drops by itself 2 seconds after you stop pedalling.</li></ol>
+<div id="res" hidden><h2>Results</h2><table><thead><tr><th>Target</th><th>Average</th><th>Cadence</th><th>Reached in</th></tr></thead><tbody id="rows"></tbody></table><p id="info"></p><button id="copy" class="wide">Copy results</button></div>
+</main><script type="module">
+import { Erg } from './js/erg.js';
+import { every } from './js/clock.js';
+const $ = i => document.getElementById(i), STEPS = [[100, 60], [150, 60], [200, 40], [100, 60]], WHY = { 0: 'no answer', 1: 'accepted', 2: 'not supported', 3: 'refused the value', 4: 'failed', 5: 'no permission' };
+let run = null, rows = [], lock; const codes = {};
+const T = window.erg = new Erg(() => paint());
+const add = r => { const tr = document.createElement('tr'); for (const x of [r.w + ' W', r.n ? Math.round(r.sum / r.n) + ' W' : '–', r.cn ? Math.round(r.cs / r.cn) + ' rpm' : '–', r.hit != null ? r.hit + ' s' : 'not reached']) { const td = document.createElement('td'); td.textContent = x; tr.append(td); } $('rows').append(tr); $('res').hidden = false; info(); };
+const facts = () => `${T.name || 'Trainer'}. Says it supports ERG: ${T.can == null ? 'does not say' : T.can ? 'yes' : 'no'}. Range: ${T.lo} to ${T.hi} W, steps of ${T.by} W. Answers: ${Object.entries(codes).map(([k, n]) => `${WHY[k] || 'code ' + k} ${n}`).join(', ') || 'none'}. Eased off for low cadence: ${eased} times.`;
+const info = () => { $('info').textContent = facts(); }; let eased = 0, was = '';
+const send = T.send.bind(T); T.send = async b => { const r = await send(b), u = b instanceof ArrayBuffer ? new Uint8Array(b) : b; if (u[0] === 5) codes[r] = (codes[r] || 0) + 1; return r; };
+function paint() {
+  const on = T.st === 'on', erg = T.goal != null; $('con').textContent = { off: 'Connect trainer', linking: 'Connecting…', on: 'Disconnect', lost: 'Reconnecting…' }[T.st]; $('con').className = on ? 'wide' : 'pri wide'; $('err').textContent = T.st === 'off' ? T.err : on && !T.control ? 'Connected, but the trainer does not let Kayuh control it. Close other apps that use it, then connect again.' : on && T.can === false ? 'This trainer says it does not support ERG. You can still try.' : '';
+  for (const b of document.querySelectorAll('[data-w]')) { b.disabled = !on || !!run; b.setAttribute('aria-pressed', !run && erg && T.goal === +b.dataset.w); } $('off').disabled = !on || !erg; $('go').disabled = !on; $('go').textContent = run ? 'Stop the test' : 'Start the 4-minute test';
+  $('t').textContent = on && erg ? Math.round(T.now) : '–'; $('w').textContent = on ? Math.round(T.power) : '–'; $('c').textContent = on && T.cadence != null ? Math.round(T.cadence) : '–';
+  const left = run ? STEPS[run.i][1] - run.t : 0; $('say').textContent = !on ? T.st === 'lost' ? 'Connection lost. Trying to get it back…' : 'Connect your trainer first.' : !erg ? rows.length ? 'Finished. Copy the results and send them to Claude.' : 'Connected. Start pedalling, then start the test.' : T.phase === 'rest' ? 'Start pedalling. The watts build up slowly.' : T.phase === 'ease' ? 'Cadence is low, so the resistance has eased off. Spin faster, above 60 rpm.' : run ? `Hold it. Step ${run.i + 1} of ${STEPS.length}, ${left} s left.` : 'Holding your target.';
+}
+const step = i => { run = { i, t: 0, w: STEPS[i][0], sum: 0, n: 0, cs: 0, cn: 0, hit: null }; T.set(run.w); };
+const end = () => { run = null; T.set(null); awake(false); info(); paint(); };
+const awake = async on => { try { if (on) lock = await navigator.wakeLock?.request('screen'); else { await lock?.release(); lock = null; } } catch { } };
+every(1000, () => {
+  if (T.phase === 'ease' && was !== 'ease' && T.goal != null) eased++; was = T.phase;
+  if (run && T.st === 'on' && T.phase !== 'rest') { const r = run, p = T.power; r.t++; if (r.hit == null && Math.abs(p - r.w) <= Math.max(8, r.w * .05)) r.hit = r.t; if (r.t > 15) { r.sum += p; r.n++; if (T.cadence > 0) { r.cs += T.cadence; r.cn++; } } if (r.t >= STEPS[r.i][1]) { rows.push(r); add(r); if (r.i + 1 < STEPS.length) step(r.i + 1); else end(); } }
+  paint();
+});
+$('con').onclick = () => { if (T.st === 'off') T.connect(); else { run = null; awake(false); T.leave(); } };
+addEventListener('pagehide', () => { if (T.goal != null) T.leave(); });
+$('go').onclick = () => { if (run) return end(); rows = []; $('rows').textContent = ''; $('res').hidden = true; eased = 0; for (const k in codes) delete codes[k]; awake(true); step(0); paint(); };
+for (const b of document.querySelectorAll('[data-w]')) b.onclick = () => { T.set(+b.dataset.w); awake(true); paint(); }; $('off').onclick = () => { end(); };
+$('copy').onclick = async () => { const s = `Kayuh ERG test\n${facts()}\n` + rows.map(r => `${r.w} W: average ${r.n ? Math.round(r.sum / r.n) : '-'} W, ${r.cn ? Math.round(r.cs / r.cn) : '-'} rpm, reached in ${r.hit ?? '-'} s`).join('\n'); try { await navigator.clipboard.writeText(s); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = 'Could not copy. Take a screenshot.'; } setTimeout(() => { $('copy').textContent = 'Copy results'; }, 2500); };
+if (!Erg.supported) { $('con').disabled = true; $('err').textContent = 'This browser cannot reach Bluetooth. Use Chrome on a laptop or an Android phone.'; }
+paint();
+</script></body></html>

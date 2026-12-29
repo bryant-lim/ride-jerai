@@ -74,5 +74,5 @@ export class Trainer {
     if (this.st !== 'on') return; const run = this.run; stop(this.iv); this.reply?.(-1, 0); this.state('lost');
     while (run === this.run && this.st === 'lost') { try { await this.open(run); } catch { await sleep(2000); } }
   }
-  disconnect(keep) { this.run++; const m = known('trainer'); if (m && !keep) remember('trainer', { ...m, auto: false }); /* let go on purpose: leave it so next time */ stop(this.iv); this.control = false; try { this.dev?.gatt.disconnect(); } catch { } this.clear(); this.state('off'); }
+  disconnect(keep) { this.run++; const m = known('trainer'); if (m && !keep) remember('trainer', { ...m, auto: false }); /* let go on purpose: leave it so next time */ stop(this.iv); this.control = false; this.st = 'off'; /* first: browsers report the drop at once, and dropped() would connect again */ try { this.dev?.gatt.disconnect(); } catch { } this.clear(); this.state('off'); }
 }
