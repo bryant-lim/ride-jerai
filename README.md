@@ -40,7 +40,7 @@ Your watts, weight and the slope set the speed. The trainer gets the slope of th
 
 **Other tabs:** on a computer the ride goes on when you switch to another tab or cover the window, and the tab's title shows your watts and speed. Phones may put a hidden page to sleep. Only **Pause** pauses.
 
-Without a trainer, hold W (or Go on a phone) to try a ride at 200 W. Test rides are not saved as best times and give no ride file.
+**No trainer connected yet?** The start page of the ride has the connect buttons too. The ride starts only once a trainer or a power meter is connected. A group does not wait: whoever connects late sets off from the start line.
 
 **Full ride** starts 5 km north of the climb. It follows the line of Federal Route 1 from OpenStreetMap, at 6 to 12 m above sea level until the last 500 m, which rise to the foot of the climb at 21 m. The heights are smoothed elevation data. The road surface, its two-lane width, the trees and the street lamps there are made up, not surveyed. **Full climb** starts at the foot of the mountain.
 
