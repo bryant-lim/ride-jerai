@@ -1,10 +1,12 @@
 // Smart trainer over Web Bluetooth, using the standard Fitness Machine Service (FTMS), which the Magene T200 speaks.
+// Tacx's NEO and other older Tacx trainers do not have it: they speak ANT+ FE-C messages through a Bluetooth service of their own (js/fec.js).
 // In: power, cadence and speed. Out: the gradient of the road, sent as "indoor bike simulation parameters".
 import { clamp } from './util.js';
 import { every, stop, sleep } from './clock.js';
+import { FEC, FEC_IN, FEC_OUT, slopeFrame, riderFrame, parseFec } from './fec.js';
 import { CPS, CP_MEASURE, Crank, parsePower, enlist, taken, TAKEN, choose, reach, known, remember, uuid, hear, why } from './sensors.js';
 const FTMS = 0x1826, BIKE_DATA = 0x2ad2, CONTROL = 0x2ad9;
-const OP = { request: 0x00, start: 0x07, sim: 0x11, reply: 0x80 }, OK = 1, NO_CONTROL = 5;
+const OP = { request: 0x00, start: 0x07, sim: 0x11, reply: 0x80 }, OK = 1, NO_CONTROL = 5, REFUSED = 4;
 export const MAX_GRADE = 15, MIN_GRADE = -10; // per cent. 15 is the steepest slope the T200 can simulate
 const CRR = .005, CWA = .42; // rolling and air resistance the trainer is told to imitate
 
@@ -26,7 +28,7 @@ export function simBytes(grade) {
 
 export class Trainer {
   // st: off, linking, on, lost (dropped out, trying to get back). control: whether the trainer accepts gradients
-  constructor(onState) { this.onState = onState; this.st = 'off'; this.err = ''; this.name = ''; this.control = false; this.want = 0; this.run = 0; this.clear(); enlist(this); }
+  constructor(onState) { this.onState = onState; this.st = 'off'; this.err = ''; this.name = ''; this.control = false; this.fec = false; this.mass = null; /* () => [rider, bike] in kg */ this.want = 0; this.run = 0; this.clear(); enlist(this); }
   static get supported() { return !!navigator.bluetooth?.requestDevice; }
   clear() { this.w = 0; this.kmh = this.low = this.peak = 0; this.driven = false; this.rpm = null; this.at = 0; this.sent = null; this.sentAt = 0; }
   // the trainer falls silent when the wheel stops: old numbers must not keep the rider moving
@@ -39,22 +41,38 @@ export class Trainer {
   }
   state(st, err = '') { this.st = st; this.err = err; this.onState(st); }
   async connect(old) { // must be called straight from a tap: browsers insist. old: a device from an earlier visit
-    if (this.st !== 'off') return; const dev = old || await choose(this, 'trainer', [{ services: [FTMS] }, { services: [CPS] }, { namePrefix: 'Magene' }, { namePrefix: 'MAGENE' }, { namePrefix: 'T200' }], [FTMS, CPS]); if (!dev || this.st !== 'off') return;
+    if (this.st !== 'off') return; const dev = old || await choose(this, 'trainer', [{ services: [FTMS] }, { services: [CPS] }, { services: [FEC] }, { namePrefix: 'Tacx' }, { namePrefix: 'Magene' }, { namePrefix: 'MAGENE' }, { namePrefix: 'T200' }], [FTMS, CPS, FEC]); if (!dev || this.st !== 'off') return;
     if (taken(dev, this)) return this.state('off', TAKEN);
-    const run = ++this.run; this.dev = dev; this.name = dev.name || 'Trainer'; this.state('linking');
+    const run = ++this.run; this.old = !!old; this.dev = dev; this.name = dev.name || 'Trainer'; this.state('linking');
     hear(dev, 'gattserverdisconnected', () => this.dropped());
-    try { await this.open(run); remember('trainer', { id: dev.id, name: dev.name || '', auto: true }); this.tell?.('on'); } catch (e) { console.warn('trainer', e); if (run !== this.run) return; /* cancelled: a newer attempt decides */ if (!old) this.tell?.('no'); /* one from an earlier visit may just be asleep */ this.disconnect(true); this.state('off', 'The trainer did not answer. Close other apps that use it, spin the pedals and try again.' + why(e)); }
+    try { await this.open(run); remember('trainer', { id: dev.id, name: dev.name || '', auto: true }); this.tell?.('on'); } catch (e) { console.warn('trainer', e); if (run !== this.run) return; /* cancelled: a newer attempt decides */ if (!old) this.tell?.('no'); /* one from an earlier visit may just be asleep */ this.disconnect(true); this.state('off', e.pick ? 'Tap Connect and pick your trainer again, so that its resistance can follow the road.' : 'The trainer did not answer. Close other apps that use it, spin the pedals and try again.' + why(e)); }
   }
   async open(run) {
-    const S = await reach(this.dev); if (run !== this.run) throw new Error('cancelled'); this.clear(); this.ctl = null; this.control = false; this.q = Promise.resolve();
+    const S = await reach(this.dev); if (run !== this.run) throw new Error('cancelled'); this.clear(); this.ctl = null; this.control = this.fec = false; this.q = Promise.resolve();
     let f = null; try { f = await S.getPrimaryService(uuid(FTMS)); } catch { }
     if (f) {
       await this.listen(await f.getCharacteristic(uuid(BIKE_DATA)), d => { const o = parseBikeData(d); if (o.w != null) { this.w = o.w; this.at = performance.now(); } if (o.rpm != null) this.rpm = o.rpm; if (o.kmh != null) this.wheel(o.kmh); });
       try { const c = await f.getCharacteristic(uuid(CONTROL)); await this.listen(c, d => { if (d.getUint8(0) === OP.reply) this.reply?.(d.getUint8(1), d.getUint8(2)); }); this.ctl = c; await this.take(); } catch (e) { console.warn('trainer control', e); }
+    } else if (await this.tacx(S)) { // done there
     } else { // no trainer service, only a power meter's
       const k = new Crank(), p = await S.getPrimaryService(uuid(CPS)); await this.listen(await p.getCharacteristic(uuid(CP_MEASURE)), d => { const o = parsePower(d); this.w = o.w; this.at = performance.now(); if (o.crank) { k.add(o.crank); this.rpm = k.at(); } });
     }
     if (run !== this.run || this.dev.gatt.connected === false) throw new Error('disconnected'); stop(this.iv); this.iv = every(1000, () => this.push()); this.state('on');
+  }
+  async tacx(S) { // true when this trainer has Tacx's own service
+    let f; try { f = await S.getPrimaryService(FEC); } catch (e) { if (this.old && e?.name === 'SecurityError') throw Object.assign(new Error('pick again'), { pick: true }); /* allowed on a visit when we did not ask for this service yet */ return false; }
+    let at = -1e9; this.refused = false; this.told = '';
+    await this.listen(await f.getCharacteristic(FEC_IN), d => {
+      const o = parseFec(d), now = performance.now(); if (!o) return; if (o.kmh != null) this.wheel(o.kmh); if (o.rpm != null) this.rpm = o.rpm; if (o.w != null) { this.w = o.w; this.at = at = now; }
+      if (o.cmd === 0x33 && o.res !== 255) this.refused = o.res > 0; // how it took the last slope
+    });
+    try { const p = await S.getPrimaryService(uuid(CPS)); await this.listen(await p.getCharacteristic(uuid(CP_MEASURE)), d => { const now = performance.now(); if (now - at < 2000) return; this.w = parsePower(d).w; this.at = now; }); } catch { } // only while its own messages carry no watts
+    try { this.ctl = await f.getCharacteristic(FEC_OUT); this.fec = this.control = true; } catch (e) { console.warn('trainer control', e); }
+    return true;
+  }
+  async slope(g) { // resolves to a result code
+    if (!this.fec) return this.send(simBytes(g)); const m = this.mass?.(), k = m ? m.join() : ''; if (m && k !== this.told && await this.send(riderFrame(...m))) this.told = k; // it works out the push of a hill from the weight
+    const r = await this.send(slopeFrame(clamp(g, MIN_GRADE, MAX_GRADE), CRR)); return r === OK && this.refused ? REFUSED : r;
   }
   async listen(c, f) { hear(c, 'characteristicvaluechanged', e => f(e?.target?.value || c.value)); await c.startNotifications(); }
   async take() { this.control = await this.send([OP.request]) === OK; if (this.control) await this.send([OP.start]); }
@@ -62,13 +80,13 @@ export class Trainer {
   send(bytes) {
     const b = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : Uint8Array.from(bytes), c = this.ctl;
     return this.q = this.q.then(() => new Promise(done => {
-      const end = r => { clearTimeout(t); this.reply = null; done(r); }, t = setTimeout(() => end(0), 2500); this.reply = (op, r) => { if (op === b[0]) end(r); };
-      (c.writeValueWithResponse ? c.writeValueWithResponse(b) : c.writeValue(b)).catch(() => end(0));
+      const end = r => { clearTimeout(t); this.reply = null; done(r); }, t = setTimeout(() => end(0), 2500); if (!this.fec) this.reply = (op, r) => { if (op === b[0]) end(r); };
+      (this.fec && c.properties && !c.properties.write && c.writeValueWithoutResponse ? c.writeValueWithoutResponse(b) : c.writeValueWithResponse ? c.writeValueWithResponse(b) : c.writeValue(b)).then(() => this.fec && end(OK), () => end(0)); // Tacx's service has no answer of its own
     }));
   }
   async push() { // once a second: send the gradient when it has changed, and now and then anyway
     if (this.st !== 'on' || !this.ctl || this.busy) return; const g = Math.round(clamp(this.want, MIN_GRADE, MAX_GRADE) * 10) / 10, now = performance.now(); if (g === this.sent && now - this.sentAt < 10000) return;
-    this.busy = true; try { const r = await this.send(simBytes(g)), was = this.control; if (r === OK) { this.sent = g; this.sentAt = now; } else if (r === NO_CONTROL) await this.take(); this.control = r === OK || r === NO_CONTROL && this.control; if (was !== this.control) this.onState(this.st); } finally { this.busy = false; }
+    this.busy = true; try { const r = await this.slope(g), was = this.control; if (r === OK) { this.sent = g; this.sentAt = now; } else if (r === NO_CONTROL) await this.take(); this.control = r === OK || r === NO_CONTROL && this.control; if (was !== this.control) this.onState(this.st); } finally { this.busy = false; }
   }
   async dropped() {
     if (this.st !== 'on') return; const run = this.run; stop(this.iv); this.reply?.(-1, 0); this.state('lost');

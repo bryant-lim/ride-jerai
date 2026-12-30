@@ -27,7 +27,7 @@ export class Crank { // cadence from a running count of turns and the time of th
 // Apple gives web pages no Bluetooth. On an iPhone or iPad only a browser that brings its own, such as Bluefy, can reach a sensor. Its Bluetooth
 // is home-made: it refuses short service numbers, and may know only one of the two ways to listen. Elsewhere nothing changes.
 export const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
-export const uuid = n => IOS ? `0000${n.toString(16).padStart(4, '0')}-0000-1000-8000-00805f9b34fb` : n;
+export const uuid = n => typeof n === 'string' ? n : IOS ? `0000${n.toString(16).padStart(4, '0')}-0000-1000-8000-00805f9b34fb` : n;
 export const why = e => IOS ? ` [${[e?.name, e?.message || (e?.name ? '' : String(e))].filter(Boolean).join(': ').slice(0, 90)}]` : ''; // shown, so that a rider can tell us
 export function hear(o, ev, f) { if (!IOS || !o.addEventListener) { o['on' + ev] = f; return; } let last; const g = e => { if (e && e === last) return; last = e; f(e); }; o['on' + ev] = g; o.addEventListener(ev, g); }
 const links = new Set(); // everything that can hold a device, so that none is picked twice
