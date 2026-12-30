@@ -77,6 +77,7 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 ## Where things are
 
 - `js/trainer.js`: Bluetooth, using the Fitness Machine Service (FTMS)
+- `js/trace.js`: the technical log of a trainer's connection, sent by `js/live.js` unless the rider turns it off, kept for 30 days and shown on `visitors.html`
 - `js/fec.js`: the messages of Tacx trainers without FTMS, such as the NEO 2 (ANT+ FE-C over Tacx's own Bluetooth service)
 - `js/sensors.js`: heart rate, cadence and power meters over Bluetooth
 - `js/ride.js`: watts to speed
