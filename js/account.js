@@ -3,7 +3,7 @@
 import { GEAR, hex } from './colours.js';
 import { rides, rideRaw, noteRide } from './log.js';
 import { madeUp } from './names.js';
-const KEY = 'kayuh.account', MINE = ['nick', 'kg', 'bkg', 'color', ...GEAR.map(g => g[0]), 'metal', 'finish', 'feel', 'cd', 'coach', 'music', 'fx', 'vol', 'mph'], BEST = ['best', 'segs']; // settings that belong to the rider, not to the device
+const KEY = 'kayuh.account', MINE = ['nick', 'kg', 'bkg', 'ftp', 'color', ...GEAR.map(g => g[0]), 'metal', 'finish', 'feel', 'cd', 'coach', 'music', 'fx', 'vol', 'mph'], BEST = ['best', 'segs']; // settings that belong to the rider, not to the device
 const wait = ms => new Promise(r => setTimeout(r, ms)), mark = r => [r.t, r.done ? 1 : 0, r.sent ?? ''].join(), time = v => typeof v === 'number' ? v : v?.t;
 const plain = o => o && typeof o === 'object' && !Array.isArray(o);
 export class Account {
