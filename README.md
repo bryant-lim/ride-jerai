@@ -101,7 +101,7 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 
 ## Sign in with Google (optional)
 
-Riders can sign in on the first screen, above the trainer, or carry on as a guest. Signed in, their settings, best times and last 300 rides follow them to any device. Guests keep everything in their own browser. The server is `worker/account/account.js`, a Cloudflare Worker with a D1 database. Until it is set up, the game shows no sign-in.
+Riders can sign in with the person icon in the top bar of the first screens, or carry on as a guest. Signed in, their settings, best times and last 300 rides follow them to any device. Guests keep everything in their own browser. The server is `worker/account/account.js`, a Cloudflare Worker with a D1 database. Until it is set up, the game shows no sign-in.
 
 1. **Google:** in the OAuth client (type *Web application*), add `https://kayuh.aidaya.my` under *Authorized JavaScript origins*. No redirect address and no client secret are needed.
 2. **Cloudflare:** put the client ID (public) in `worker/account/wrangler.toml`. Then, in the `worker/account` folder:
