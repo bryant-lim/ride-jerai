@@ -54,6 +54,7 @@ export class Trainer {
     if (f) {
       await this.listen(await f.getCharacteristic(uuid(BIKE_DATA)), d => { const o = parseBikeData(d); if (o.w != null) { this.w = o.w; this.at = performance.now(); } if (o.rpm != null) this.rpm = o.rpm; if (o.kmh != null) this.wheel(o.kmh); }, 'bike data');
       try { const c = await f.getCharacteristic(uuid(CONTROL)); await this.listen(c, d => { if (d.getUint8(0) === OP.reply) this.reply?.(d.getUint8(1), d.getUint8(2)); }, 'control'); this.ctl = c; await this.take(); } catch (e) { console.warn('trainer control', e); trace.err('no control', e); }
+      if (!this.control) try { if (await this.tacx(S)) trace.add('the standard service takes no slopes: using the Tacx one'); } catch { } // a Tacx can have both
     } else if (await this.tacx(S)) { // done there
     } else { // no trainer service, only a power meter's
       trace.add('only a power service: no slopes possible'); const k = new Crank(), p = await S.getPrimaryService(uuid(CPS)); await this.listen(await p.getCharacteristic(uuid(CP_MEASURE)), d => { const o = parsePower(d); this.w = o.w; this.at = performance.now(); if (o.crank) { k.add(o.crank); this.rpm = k.at(); } }, 'power');
