@@ -1,6 +1,6 @@
 // Boot, game loop, cameras, input, race logic.
 import * as THREE from 'three';
-import { clamp, lerp, damp, smooth, wrapPi, noiseTexture, fmtTime, noise, esc } from './util.js';
+import { clamp, lerp, damp, smooth, wrapPi, noiseTexture, fmtTime, noise, esc, POWER, zoneOf } from './util.js';
 import { G, Atmosphere, nightAt, WX, fromForecast } from './atmos.js';
 import { Road, Terrain, buildRoad, buildProps, strip } from './world.js';
 import { RT, ROUTES, ALL, CARDS, STAGES, STARTS, ZONES, useRoute, routeOf, roadsOf, past } from './routes.js';
@@ -346,8 +346,12 @@ class App {
   gearTxt() { const v = this.v; return this.phase === 'count' ? 'P' : v.rev ? 'R' : 'D' + Math.max(1, v.gear); }
   climbs() { const u = this.rider.dir, [a, b] = this.el; (this.grade ||= new Grade()).set(this.road, this.st || u > 0 ? a : b, this.st || u > 0 ? b : a, RT.cues.filter(c => c[1] === u && !c[3]).map(c => c[0]), !this.st); }
   elev() { const a = this.st ? this.st.a : this.road.s0, b = this.st ? this.st.b : this.road.len; this.el = [a, b]; let lo = 1e9, hi = -1e9; const p = []; for (let i = 0; i <= 120; i++) { const y = this.road.at(a + (b - a) * i / 120).y; p.push(y); lo = Math.min(lo, y); hi = Math.max(hi, y); } this.elr = [lo, hi]; const pt = p.map((y, i) => `${i * 5},${(56 - (y - lo) / (hi - lo) * 50).toFixed(1)}`).join(' '); $('elev').innerHTML = `<polygon points="0,60 ${pt} 600,60" fill="rgba(255,255,255,.42)"/><clipPath id="cp"><rect id="cr" width="0" height="60"/></clipPath><polygon points="0,60 ${pt} 600,60" fill="#3e6ae1" clip-path="url(#cp)"/>`; }
+  zone(w, ftp) { // over about 3 s, or it would jump with every pedal stroke
+    const now = performance.now(), dt = (now - (this.zt || 0)) / 1000, e = $('rZ'); this.zt = now; this.zw = dt > 2 ? w : damp(this.zw, w, 1 / 3, dt); const z = ftp ? zoneOf(this.zw, ftp) : 0; if (z === this.zn) return; this.zn = z; e.hidden = !z; if (!z) return;
+    e.className = 'z z' + z; e.textContent = 'Z' + z; e.title = tl('Power zone {n}: {z}', { n: z, z: tl(POWER[z - 1][0]) });
+  }
   hudRide() {
-    const v = this.v, T = this.trainer, R = this.rider, S = this.ui.s, g = this.road.at(v.s, {}).g * R.dir * 100, H = this.hrm; $('rHs').className = H.bpm ? 'on' : ''; $('rH').textContent = H.bpm ?? '–'; $('rW').textContent = Math.round(R.w); $('rV').textContent = (v.vx * 3.6).toFixed(1); $('rG').textContent = (Math.abs(g) < .05 ? 0 : g).toFixed(1); { const c = this.test ? null : this.spin; $('rC').textContent = c == null ? '–' : Math.round(c); } $('rK').textContent = (R.w / S.kg).toFixed(1); $('rA').textContent = Math.round(R.avg); $('rD').textContent = (R.m / 1000).toFixed(1); $('rU').textContent = Math.round(R.gain); $('rUt').textContent = tl('m climbed');
+    const v = this.v, T = this.trainer, R = this.rider, S = this.ui.s, g = this.road.at(v.s, {}).g * R.dir * 100, H = this.hrm; $('rHs').className = H.bpm ? 'on' : ''; $('rH').textContent = H.bpm ?? '–'; $('rW').textContent = Math.round(R.w); this.zone(R.w, S.ftp); $('rV').textContent = (v.vx * 3.6).toFixed(1); $('rG').textContent = (Math.abs(g) < .05 ? 0 : g).toFixed(1); { const c = this.test ? null : this.spin; $('rC').textContent = c == null ? '–' : Math.round(c); } $('rK').textContent = (R.w / S.kg).toFixed(1); $('rA').textContent = Math.round(R.avg); $('rD').textContent = (R.m / 1000).toFixed(1); $('rU').textContent = Math.round(R.gain); $('rUt').textContent = tl('m climbed');
     $('rS').textContent = this.test ? tl('Test ride: hold W or Go') : this.source === this.meter ? this.meter.st === 'on' ? '' : tl('Reconnecting to the power meter…') : T.st !== 'on' ? tl('Reconnecting to the trainer…') : !T.control ? tl('Trainer resistance is not following the road') : '';
     this.segUI(); const N = this.grade.tally(v.s), k = N ? N.join('/') : ''; if (this.nc !== k) { this.nc = k; const e = $('rN'); e.hidden = !N; if (N) { e.children[0].textContent = k; e.children[1].textContent = tl(N[1] > 1 ? 'climbs' : 'climb'); e.children[2].textContent = N[0] < N[1] ? tl('{n} to go', { n: N[1] - N[0] }) : tl('all done'); } }
     this.grade.update(v.s, this.phase === 'race' || this.phase === 'free');

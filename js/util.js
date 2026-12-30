@@ -38,3 +38,7 @@ export function noiseTexture(size = 256) {
 }
 export const fmtTime = t => { if (t == null || !isFinite(t)) return '–:––.–––'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(3); };
 export const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+// Power zones by share of FTP: Coggan's seven levels, with the usual 150% as the start of the last
+export const POWER = [['Active Recovery', .55], ['Endurance', .75], ['Tempo', .9], ['Lactate Threshold', 1.05], ['VO2 Max', 1.2], ['Anaerobic Capacity', 1.5], ['Neuromuscular Power', Infinity]];
+export const zoneTop = (i, ftp) => Math.round(ftp * POWER[i][1]); // the most watts still in it
+export const zoneOf = (w, ftp) => POWER.findIndex((z, i) => Math.round(w) <= zoneTop(i, ftp)) + 1;
