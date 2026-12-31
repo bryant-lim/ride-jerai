@@ -15,11 +15,11 @@ Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving gam
 
 ## Riding with a trainer
 
-1. Open the page in Chrome or Edge on a computer, or Chrome on Android. Safari and Firefox have no Web Bluetooth. On iPhone or iPad, use the free [Bluefy](https://apps.apple.com/app/id1492822055) browser (not fully tested yet).
+1. Open the page in Chrome or Edge on a computer, or Chrome on Android. Safari and Firefox have no Web Bluetooth. On iPhone or iPad, use the free [Bluefy](https://apps.apple.com/app/id1492822055) browser (tested with the Magene T200).
 2. Close other apps that use the trainer (Zwift, OneLap, Magene Utility). Turn the pedals to wake it.
 3. The first screen asks for your trainer: tap **Connect** beside **Smart trainer** and pick it, or skip. Do not pair it in the system's Bluetooth settings. Then choose the route and the ride.
 4. **Sensors** are optional: heart rate, cadence and a power meter, over Bluetooth. Browsers cannot receive ANT+. A cadence sensor or power meter replaces the trainer's own reading. If it drops out, the trainer's reading is used until it is back. A power meter also works without a trainer, but then nothing changes the resistance. The riding panel always shows heart rate, with a dash until a strap is heard.
-5. **Settings** opens on **General**: the trainer and sensors, the slope you feel, the countdown (10, 5 or 3 seconds), coach, music, sound effects, volume, time and weather, and graphics quality. **My profile** holds your rider name, weight, your bike's weight and colour, and Strava. **Version** shows the version number and what is in it (`VERSION` and `FEATURES` in `js/ui.js`). **My rides**, beside Settings, lists your past rides. **Select route** takes you back to the routes. Then tap **Ride solo**.
+5. **Settings** opens on **General**: the trainer and sensors, the slope you feel, the countdown (10, 5 or 3 seconds), coach, music, sound effects, volume, time and weather, and graphics quality. **My profile** holds your rider name, weight, FTP (your power zone then shows beside your watts, and the time in each zone after the ride), your bike's weight and colour, and Strava. **Version** shows the version number and what is in it (`VERSIONS` in `js/ui.js`), with older versions folded below. **My rides**, beside Settings, lists your past rides. **Select route** takes you back to the routes. Then tap **Ride solo**.
 6. Press **Start** when you are ready. The countdown runs, then the clock starts.
 
 The rider waits with one foot down, gets on when you push off, and shows when you push hard: on the flat they get low over the bars, uphill they stand on the pedals. They also stand now and then to grind up a steep ramp at low cadence. A message and a chime come 250 m before each climb. Stop pedalling and the bike coasts; at about 5 km/h the rider brakes at once and steps down onto one foot until you pedal again. That is only for show.
@@ -40,7 +40,7 @@ Your watts, weight and the slope set the speed. The trainer gets the slope of th
 
 **Other tabs:** on a computer the ride goes on when you switch to another tab or cover the window, and the tab's title shows your watts and speed. Phones may put a hidden page to sleep. Only **Pause** pauses.
 
-Without a trainer, hold W (or Go on a phone) to try a ride at 200 W. Test rides are not saved as best times and give no ride file.
+**No trainer connected yet?** The start page of the ride has the connect buttons too. The ride starts only once a trainer or a power meter is connected. A group does not wait: whoever connects late sets off from the start line.
 
 **Full ride** starts 5 km north of the climb. It follows the line of Federal Route 1 from OpenStreetMap, at 6 to 12 m above sea level until the last 500 m, which rise to the foot of the climb at 21 m. The heights are smoothed elevation data. The road surface, its two-lane width, the trees and the street lamps there are made up, not surveyed. **Full climb** starts at the foot of the mountain.
 
@@ -58,7 +58,7 @@ Each route is one entry in `js/routes.js` with two data files: the road, and the
 
 Choose a route, tap **Group ride** beside **Ride solo**, create a room and send the code or the invite link. Up to 6 riders, each on their own trainer. The host picks the stage, the time and the weather, brings everyone to the start line and presses **Start**; one clock then runs for all. In **Free roam**, friends can join at any time.
 
-- **Plan for later** makes a link for a date and time. It shows friends a countdown, and the room opens 5 minutes before the start. The host's page opens it by itself, if it is open; friends go in by themselves too. If the host has not come by the start time, a friend can open the room. There is no server for this: the plan is in the link (`js/plan.js`).
+- **Plan for later** makes a link for a date and time. It shows friends a countdown, and the room opens an hour before the start. The host's page opens it by itself, if it is open; friends go in by themselves too. The host can also go in earlier. At the planned time the ride starts by itself, unless the host holds it. **Invite friends** sends the time, route and distance with the link. If the host has not come by the start time, a friend can open the room. There is no server for this: the plan is in the link (`js/plan.js`).
 - Nothing in a room can end your ride. If the host leaves, or your connection stays down for 5 minutes, you ride on alone and still get your time, ride file and Strava upload.
 - Everyone rides in the kit from their own profile. **Change my kit** in the room opens the colours, and the others see the change straight away.
 - After the ride everyone sees the same leaderboard with total times. It fills in as the others arrive. In free roam, which has no finish, the longest distance leads.
@@ -77,6 +77,8 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 ## Where things are
 
 - `js/trainer.js`: Bluetooth, using the Fitness Machine Service (FTMS)
+- `js/trace.js`: the technical log of a trainer's connection, sent by `js/live.js` unless the rider turns it off, kept for 30 days and shown on `visitors.html`
+- `js/fec.js`: the messages of Tacx trainers without FTMS, such as the NEO 2 and NEO 2T, or with one that takes no slopes (ANT+ FE-C over Tacx's own Bluetooth service)
 - `js/sensors.js`: heart rate, cadence and power meters over Bluetooth
 - `js/ride.js`: watts to speed
 - `js/clock.js`: timers that keep going in a hidden tab
@@ -99,7 +101,7 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 
 ## Sign in with Google (optional)
 
-Riders can sign in or carry on as a guest. Signed in, their settings, best times and last 300 rides follow them to any device. Guests keep everything in their own browser. The server is `worker/account/account.js`, a Cloudflare Worker with a D1 database. Until it is set up, the game shows no sign-in.
+Riders can sign in with the person icon in the top bar of the first screens, or carry on as a guest. Signed in, their settings, best times and last 300 rides follow them to any device. Guests keep everything in their own browser. The server is `worker/account/account.js`, a Cloudflare Worker with a D1 database. Until it is set up, the game shows no sign-in.
 
 1. **Google:** in the OAuth client (type *Web application*), add `https://kayuh.aidaya.my` under *Authorized JavaScript origins*. No redirect address and no client secret are needed.
 2. **Cloudflare:** put the client ID (public) in `worker/account/wrangler.toml`. Then, in the `worker/account` folder:

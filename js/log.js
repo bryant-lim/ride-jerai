@@ -1,5 +1,6 @@
 // The ride, noted once a second and kept in this browser while you ride, then written as a FIT file for Strava, Garmin Connect and others.
 // The file says "virtual ride": the track lies on the real road, and trainer times must not land on the real road's leaderboards.
+import { POWER, zoneOf } from './util.js';
 const LIST = 'ridejerai.rides', DATA = 'ridejerai.ride.', KEEP = 5, SHORTEST = 30, SAVE = 10; // rides kept, seconds a ride must last, seconds between saves
 const COLS = 6, GAP = 3; // time, distance along the road, speed, watts, cadence, heart rate (-1 for none). A longer silence than GAP seconds is a pause
 
@@ -38,6 +39,11 @@ export class RideLog {
   }
 }
 const span = d => d > GAP ? 0 : d;
+// seconds in each power zone and their share in whole per cent, which add up to 100. null: nothing to share out
+export function zoneTimes(a, ftp) {
+  const t = POWER.map(() => 0); if (!ftp) return null; for (let k = 0; k < a.length; k += COLS) t[zoneOf(a[k + 3], ftp) - 1] += k ? span(a[k] - a[k - COLS]) : 1;
+  const all = t.reduce((x, y) => x + y, 0); if (!all) return null; const f = t.map(x => x / all * 100), p = f.map(Math.floor), by = f.map((x, i) => [x - p[i], i]).sort((x, y) => y[0] - x[0]); for (let n = 100 - p.reduce((x, y) => x + y, 0), i = 0; n > 0; n--, i++) p[by[i][1]]++; return t.map((x, i) => ({ t: x, p: p[i] }));
+}
 
 // ---- FIT ----
 const EPOCH = 631065600, SEMI = 2 ** 31 / 180, M = 111320; // FIT counts from the end of 1989; positions are in half-turns / 2^31; metres per degree, as the road was made

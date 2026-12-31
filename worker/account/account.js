@@ -46,6 +46,7 @@ export default {
       }
       if (at === 'logout' && M === 'POST') { if (h) await D.prepare('DELETE FROM sessions WHERE hash = ?').bind(h).run(); return json({ ok: true }, 200, crumb(KEY, '', 0)); }
       if (at === 'live' && M === 'GET') return me && me.id === env.OWNER && env.LIVE ? json(await env.LIVE.getByName('kayuh').stats()) : json({ error: 'not found' }, 404); // the visitor numbers, for the owner only
+      const log = at.match(/^logs(?:\/([a-z0-9]{12}))?$/); if (log && M === 'GET') { const L = me && me.id === env.OWNER && env.LIVE ? env.LIVE.getByName('kayuh') : null, r = L && await (log[1] ? L.oneLog(log[1]) : L.logs()); return r ? json(r) : json({ error: 'not found' }, 404); } // the trainers' technical logs, for the owner only
       const ride = at.match(/^ride\/(\d{9,11})$/)?.[1]; if (!['data', 'prefs', 'erase'].includes(at) && !ride) return json({ error: 'not found' }, 404); if (!me) return json({ error: 'sign in' }, 401, crumb(KEY, '', 0));
       if (at === 'data' && M === 'GET') { const [p, r] = await D.batch([D.prepare('SELECT prefs, at FROM users WHERE id = ?').bind(me.id), D.prepare('SELECT id, info FROM rides WHERE user = ? ORDER BY id DESC').bind(me.id)]); return json({ prefs: obj(p.results[0]?.prefs || ''), at: p.results[0]?.at || 0, rides: r.results.map(x => ({ ...obj(x.info), id: String(x.id) })) }); }
       if (at === 'prefs' && M === 'PUT') { // an older change never replaces a newer one
