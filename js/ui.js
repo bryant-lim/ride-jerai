@@ -28,6 +28,7 @@ const pic = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, tip =
 export const AC = { in: pic('<circle cx="12" cy="8" r="4"/><path d="M4 20.500c.600-4 3.800-6.500 8-6.500s7.400 2.500 8 6.500"/>'), seen: pic('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'), out: pic('<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>'), erase: pic('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>') };
 const FTP = [50, 600]; // watts that can be entered
 const VERSIONS = [ // shown in Settings, Version: newest first. Add one with each release
+  ['1.2', [['New', ['New route: Putrajaya, 27 km on wide town roads, past Putrajaya Lake and over Bukit Bangang', 'Two ways to ride it: Tempo loop (27.1 km) and Easy recovery (15 km)']]]],
   ['1.1.2', [['New', ['Group ride invites on iPhone and iPad: copy the link for Bluefy with one tap']]]],
   ['1.1.1', [['New', ['Ride on iPhone and iPad with the free Bluefy browser']], ['Fixed', ['Phones: the photo no longer shows through the first pages']]]],
   ['1.1', [
