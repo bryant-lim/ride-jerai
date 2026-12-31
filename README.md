@@ -76,6 +76,7 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 
 ## Where things are
 
+- Version numbers: every push to the live site gets its own, at the top of `VERSIONS` in `js/ui.js`. Small updates count up the last number (1.1.1, 1.1.2), big ones the middle (1.2)
 - `js/trainer.js`: Bluetooth, using the Fitness Machine Service (FTMS)
 - `js/trace.js`: the technical log of a trainer's connection, sent by `js/live.js` unless the rider turns it off, kept for 30 days and shown on `visitors.html`
 - `js/fec.js`: the messages of Tacx trainers without FTMS, such as the NEO 2 and NEO 2T, or with one that takes no slopes (ANT+ FE-C over Tacx's own Bluetooth service)
