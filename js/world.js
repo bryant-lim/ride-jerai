@@ -24,7 +24,7 @@ export class Road {
     this.K = sm(this.K, 2);
     this.B = sm(this.K.map(k => clamp(k * 1.5, -.065, .065)), 6);  // superelevation: right edge drops when turning right
     this.WL = new Float32Array(n); this.WR = new Float32Array(n);  // corridor half-widths (collision line)
-    for (let i = 0; i < n; i++) { const s = this.sAt(i), v = 1 - smooth(-200, 0, past(R, s)); let l = 4.15 + v * 1.7, r = l; for (const p of R.plaza) { const w = smooth(p[1], p[1] * .45, Math.abs(s - p[0])); l += p[2] * w; r += p[3] * w; } this.WL[i] = l; this.WR[i] = r; }
+    for (let i = 0; i < n; i++) { const s = this.sAt(i), v = 1 - smooth(-200, 0, past(R, s)); let l = 4.15 + v * 1.7, r = l; for (const p of R.plaza) { const w = smooth(p[1], p[1] * .45, Math.abs(s - p[0])); l += p[2] * w; r += p[3] * w; } const T3 = R.town?.three; if (T3) r += 3.4 * smooth(T3[0], T3[0] + 80, s) * smooth(T3[1] + 80, T3[1], s); /* the ring road has a third lane, on the right */ this.WL[i] = l; this.WR[i] = r; }
     this.hash = new Map(); for (let i = 0; i < n; i++) { const k = this.key(this.X[i], this.Z[i]); (this.hash.get(k) || this.hash.set(k, []).get(k)).push(i); }
     this.o = {};
   }
@@ -90,7 +90,7 @@ export class Terrain {
     if (L) {
       const [a, b] = L; let hr = a.h; e = a.e; side = Math.sign(a.d); if (b) { const wa = 1 / Math.pow(Math.max(a.e, 0) + .4, 2), wb = 1 / Math.pow(Math.max(b.e, 0) + .4, 2); hr = (a.h * wa + b.h * wb) / (wa + wb); }
       const vw = this.road.R.views ? view(this.road.R, a.s, side) : 0; if (vw > 0) h = Math.min(h, lerp(h, hr - .6 - Math.max(e, 0) * .3, vw)); // a bank down to the water
-      const c2 = side > 0 && this.road.dual ? dual(this.road, a.s) : 0, w2 = c2 ? c2 + HALF - (a.d - a.e) : 0 /* level across the divider, to the far kerb of the other carriageway */, flat = w2 + .7 + cell * .9, df = h - hr, B = df > 0 ? 4 + df * .75 : 7 + -df * 1.7, t = smooth(0, clamp(B, 4, 44), e - flat), under = e < flat - w2 + .5 || c2 && Math.abs(a.d - c2) < HALF + 1.2 + cell * .9 ? .10 + cell * .10 : 0; if (out) out.road2 = c2 && a.d < c2 + HALF + .6; /* the divider and the other carriageway: nothing grows here by itself */
+      const c2 = side > 0 && this.road.dual ? dual(this.road, a.s) : 0, w2 = c2 ? c2 + HALF - (a.d - a.e) : 0 /* level across the divider, to the far kerb of the other carriageway */, fl0 = .7 + cell * .9, flat = w2 + fl0 + (this.road.R.city ? 7 : 0) /* a town road has a level verge */, df = h - hr, B = df > 0 ? 4 + df * .75 : 7 + -df * 1.7, t = smooth(0, clamp(B, 4, 44), e - flat), under = e < fl0 + .5 || c2 && Math.abs(a.d - c2) < HALF + 1.2 + cell * .9 ? .10 + cell * .10 : 0; if (out) out.road2 = c2 && a.d < c2 + HALF + .6; /* the divider and the other carriageway: nothing grows here by itself */
       h = lerp(hr - under, h, t); if (e < 1) h = hr - .10 - cell * .10;
     }
     if (out) { out.e = e; out.side = side; out.s = L ? L[0].s : -1; } return h;
@@ -118,7 +118,7 @@ export class Terrain {
         float near=smoothstep(26.,9.,vE);
         vec3 col=mix(litter,can,smoothstep(120.,330.,dc)); col=mix(col,mix(paddy,grass,near),low*(1.-smoothstep(.02,.08,st)));
         col=mix(col,grass*.9,smoothstep(3.4,.4,vE)*.55*(1.-smoothstep(.12,.3,st)));
-        float cut=smoothstep(.12,.30,st)*near; col=mix(col,mix(soil,rock,smoothstep(.55,.72,w1.g+b.r*.25)),cut);
+        float cut=smoothstep(.12,.30,st)*near; col=mix(col,mix(soil,rock,smoothstep(.55,.72,w1.g+b.r*.25)),cut${this.road.R.city ? '*.22' : ''});
         float cliff=smoothstep(.42,.62,st)*(1.-near); col=mix(col,rock,cliff*.7*smoothstep(.45,.6,b.g));
         gRough=mix(1.,.62,uWet*.8); 
         float sea=step(vW.y,.55)*step(vW.x,-2500.)*(1.-uLand.y); if(sea>.5){ col=mix(vec3(.03,.085,.10),vec3(.075,.14,.12),c.r); gRough=.24; }
@@ -194,13 +194,13 @@ export function buildRoad(road, ter, scene, q, atmos) {
       .replace('#include <map_fragment>', `
       float x=vR.x, sm=vR.y, hw=vR.z, vil=vR.w; float dc=length(vW-cameraPosition);
       vec4 n1=texture2D(uNoise,vW.xz*.09), n2=texture2D(uNoise,vW.xz*.9), n3=${city ? 'mix(texture2D(uNoise,vW.xz*4.3),texture2D(uNoise,mat2(.8,.6,-.6,.8)*vW.xz*2.63),.55)' : 'texture2D(uNoise,vW.xz*4.3)'}, n4=texture2D(uNoise,vec2(x*.12,sm*.011));
-      vec3 col=mix(vec3(.070,.071,.078),vec3(.125,.123,.128),n1.r*.6+n4.r*.5)${city ? '*vec3(2.05,1.93,1.70)' : ''}; col*=mix(${city ? '.9,1.1' : '.72,1.28'},n3.b*(1.-smoothstep(12.,60.,dc))+.5*smoothstep(12.,60.,dc));
+      vec3 col=mix(vec3(.070,.071,.078),vec3(.125,.123,.128),n1.r*.6+n4.r*.5)${city ? '*mix(vec3(2.05,1.93,1.70),vec3(2.95,2.62,2.12),smoothstep(5.,7.,hw))' : ''}; /* the ring road is paler still */ col*=mix(${city ? '.9,1.1' : '.72,1.28'},n3.b*(1.-smoothstep(12.,60.,dc))+.5*smoothstep(12.,60.,dc));
       float tr=exp(-pow((abs(abs(x)-1.6)-.72)/.26,2.)); col*=mix(1.,.86,tr); float oil=exp(-pow((abs(x)-1.6)/.22,2.)); col*=mix(1.,.90,oil*n1.g);
-      float patchy=smoothstep(.70,.72,texture2D(uNoise,floor(vec2(x*.55,sm*.12))*.173).r); col=mix(col,col*${city ? '.9' : '.70'},patchy*.8);
-      float cr=abs(texture2D(uNoise,vW.xz*.16).g-.5); cr=min(cr,abs(texture2D(uNoise,vW.zx*.21+.4).r-.5)*1.3); float crack=smoothstep(.012,.0,cr)*smoothstep(.5,.68,n1.b*.0+n1.g)*(1.-smoothstep(15.,45.,dc)); col*=1.-crack*${city ? '.28' : '.6'};
+      float patchy=${city ? '(1.-smoothstep(5.,7.,hw))*' : ''}smoothstep(.70,.72,texture2D(uNoise,floor(vec2(x*.55,sm*.12))*.173).r); col=mix(col,col*${city ? '.9' : '.70'},patchy*.8);
+      float cr=abs(texture2D(uNoise,vW.xz*.16).g-.5); cr=min(cr,abs(texture2D(uNoise,vW.zx*.21+.4).r-.5)*1.3); float crack=smoothstep(.012,.0,cr)*smoothstep(.5,.68,n1.b*.0+n1.g)*(1.-smoothstep(15.,45.,dc)); col*=1.-crack*${city ? '.14' : '.6'};
       float fw=max(fwidth(x),.004); float ax=abs(x);
       #define LN(c,w) (smoothstep((w)+fw,(w)-fw,abs(ax-(c)))*min(1.,(w)/fw*1.2))
-      float wear=smoothstep(.16,.42,n2.r*.6+n1.g*.5); float dbl=LN(.12,.055)*(1.-vil)+smoothstep(.06+fw,.06-fw,ax)*step(fract(sm/8.),.45)*vil; col=mix(col,vec3(.80,.80,.78),dbl*wear*.92);
+      float wear=smoothstep(.16,.42,n2.r*.6+n1.g*.5); float dbl=LN(.12,.055)*(1.-vil)+smoothstep(.06+fw,.06-fw,ax)*step(fract(sm/8.),.45)*vil; col=mix(col,vec3(.80,.80,.78),dbl*wear*.92);${city ? ' float third=smoothstep(.06+fw,.06-fw,abs(x-3.4))*step(fract(sm/8.),.45)*smoothstep(6.4,6.9,hw); col=mix(col,vec3(.80,.80,.78),third*wear*.92);' : ''}
       float edg=LN(hw-${city ? '.75' : '.22'},.05)*smoothstep(.36,.62,n1.r+n2.g*.35); col=mix(col,${city ? 'vec3(.80,.80,.78),edg*.85' : 'vec3(.66,.43,.06),edg*.8*(1.-vil)'});
       float ed=hw-ax; float lit=smoothstep(.75,.0,ed+ (n2.g-.5)*.9+(n1.r-.5)*.9); vec3 leaf=mix(vec3(.15,.075,.028),vec3(.34,.17,.062),n3.r*n2.b+.2); 
       float scat=smoothstep(.93,.97,texture2D(uNoise,vW.xz*6.1).r*.55+n2.b*.25+n1.g*.35)*(1.-vil)*(1.-smoothstep(20.,50.,dc)); col=mix(col,leaf,clamp(lit*(1.-vil*.6)*${city ? '.12' : '.9'}+scat*.9,0.,1.));
