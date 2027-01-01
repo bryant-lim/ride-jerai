@@ -21,7 +21,7 @@ Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving gam
 2. Close other apps that use the trainer (Zwift, OneLap, Magene Utility). Turn the pedals to wake it.
 3. The first screen asks for your trainer: tap **Connect** beside **Smart trainer** and pick it, or skip. Do not pair it in the system's Bluetooth settings. Then choose the route and the ride.
 4. **Sensors** are optional: heart rate, cadence and a power meter, over Bluetooth. Browsers cannot receive ANT+. A cadence sensor or power meter replaces the trainer's own reading. If it drops out, the trainer's reading is used until it is back. A power meter also works without a trainer, but then nothing changes the resistance. The riding panel always shows heart rate, with a dash until a strap is heard.
-5. **Settings** opens on **General**: the trainer and sensors, the slope you feel, the countdown (10, 5 or 3 seconds), coach, music, sound effects, volume, time and weather, and graphics quality. **My profile** holds your rider name, weight, FTP (your power zone then shows beside your watts, and the time in each zone after the ride), your bike's weight and colour, and Strava. **Version** shows the version number and what is in it (`VERSIONS` in `js/ui.js`), with older versions folded below. **My rides**, beside Settings, lists your past rides. **Select route** takes you back to the routes. Then tap **Ride solo**.
+5. **Settings** opens on **General**: the trainer and sensors, the slope you feel, the size of the ride screen, the countdown (10, 5 or 3 seconds), coach, music, sound effects, volume, time and weather, and graphics quality. **My profile** holds your rider name, weight, FTP (your power zone then shows beside your watts, and the time in each zone after the ride), your bike's weight and colour, and Strava. **Version** shows the version number and what is in it (`VERSIONS` in `js/ui.js`), with older versions folded below. **My rides**, beside Settings, lists your past rides. **Select route** takes you back to the routes. Then tap **Ride solo**.
 6. Press **Start** when you are ready. The countdown runs, then the clock starts.
 
 The rider waits with one foot down, gets on when you push off, and shows when you push hard: on the flat they get low over the bars, uphill they stand on the pedals. They also stand now and then to grind up a steep ramp at low cadence. A message and a chime come 250 m before each climb. Stop pedalling and the bike coasts; at about 5 km/h the rider brakes at once and steps down onto one foot until you pedal again. That is only for show.
@@ -36,7 +36,7 @@ Your watts, weight and the slope set the speed. The trainer gets the slope of th
 
 **Photo shoot:** after every ride the game takes four photos of your rider where you stopped, with your time, distance, climbing and power on them. A group ride also gets a photo of everyone with the leaderboard. Pick one, then share or save it. The photos are made in your browser and go nowhere until you share them.
 
-**Ride file:** the ride is noted once a second and kept in the browser every 10 seconds, so a closed page loses little. Save it from the result card or from **My rides** as a `.fit` file, then upload that to Strava. It is marked as a virtual ride, with the real road's position and height, your watts, cadence and heart rate. Pauses are left out of the ride time. The last 5 rides are kept.
+**Ride file:** the ride is noted once a second and kept in the browser every 10 seconds, so a closed page loses little. Save it from the result card or from **My rides** as a `.fit` file, then upload that to Strava. It is marked as a virtual ride, with the real road's position and height, your watts, cadence, heart rate and calories (worked out from your watts). Pauses are left out of the ride time. The last 5 rides are kept.
 
 **After a reload** browsers drop every Bluetooth connection. The page remembers your devices: tap **Connect** and only that one is listed. In Chrome and Edge, `chrome://flags/#enable-web-bluetooth-new-permissions-backend` lets it reconnect by itself. Reloading during a ride asks first.
 
@@ -85,6 +85,7 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 - `js/trainer.js`: Bluetooth, using the Fitness Machine Service (FTMS)
 - `js/trace.js`: the technical log of a trainer's connection, sent by `js/live.js` unless the rider turns it off, kept for 30 days and shown on `visitors.html`
 - `js/fec.js`: the messages of Tacx trainers without FTMS, such as the NEO 2 and NEO 2T, or with one that takes no slopes (ANT+ FE-C over Tacx's own Bluetooth service)
+- `js/elite.js`: the brake level of the first Elite Drivo, which has no FTMS. Written from how [QDomyos-Zwift](https://github.com/cagnulein/qdomyos-zwift) talks to it; the scale from slope to brake is not yet tuned on a real one
 - `js/sensors.js`: heart rate, cadence and power meters over Bluetooth
 - `js/ride.js`: watts to speed
 - `js/clock.js`: timers that keep going in a hidden tab
@@ -116,7 +117,9 @@ Riders can sign in with the person icon in the top bar of the first screens, or 
    npx wrangler deploy
    ```
 
-   For a new database, first run `npx wrangler d1 create kayuh`, put its ID in the same file, and run `npx wrangler d1 execute kayuh --remote --file schema.sql`.
+   For a new database, first run `npx wrangler d1 create kayuh`, put its ID in the same file, and run `npx wrangler d1 execute kayuh --remote --file schema.sql`. For a database from before version 1.1.4, run `schema.sql` again (it only adds what is missing) and then `early.sql`, once, before the deploy.
+
+   The first 100 riders who sign in and save 10 km or more of riding in total become early adopters, with a number, a badge in **My profile** and a gold jersey. The numbers are in the table `early` and only the Worker writes them. In a group ride, each browser asks the Worker if a gold jersey is real before showing it.
 
 No email address is stored. A rider can delete everything online in **Settings**, **My profile**.
 

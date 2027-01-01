@@ -10,7 +10,7 @@ export class End {
   constructor(app) { this.a = app; this.faces = new Map(); this.reset(); }
   reset() { this.run = (this.run || 0) + 1; this.open = false; this.pics = []; this.i = 0; this.rows = null; this.key = this.order = ''; this.faces.clear(); }
   // who rode, and in which colours: some leave the room before the picture is taken
-  meet(players) { for (const p of players) this.faces.set(p.id, { nick: p.nick, color: p.color, gear: p.gear }); }
+  meet(players) { for (const p of players) this.faces.set(p.id, { nick: p.nick, color: p.color, gear: p.gear, no: p.no || 0 }); }
   // ---- the leaderboard ----
   // a stage: by time. Free roam has no finish, so there it is the distance that counts. People on the road have no time yet
   table() {
