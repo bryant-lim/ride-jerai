@@ -2,7 +2,7 @@
 // to another device. It runs as a Cloudflare Worker on the game's own address, under /account/, with a D1 database.
 // Google hands the page a signed note saying who the rider is; it is checked here. No client secret is needed, and no
 // email address is stored. Settings: GOOGLE_CLIENT_ID (public) and DB (D1). Without them the game shows no sign-in.
-const DAY = 86400, STAY = 180 * DAY, RIDES = 300, BIG = 1.8e6, PREFS = 65536, EARLY = 100, FAR = 1000; // how many early adopters there can be, and the metres of a ride that counts; how long a sign-in lasts; rides kept; largest ride and settings, in characters
+const DAY = 86400, STAY = 180 * DAY, RIDES = 300, BIG = 1.8e6, PREFS = 65536, EARLY = 100, FAR = 10000; // how many early adopters there can be, and the metres they must have ridden, all saved rides together; how long a sign-in lasts; rides kept; largest ride and settings, in characters
 const KEY = '__Secure-kayuh', NONCE = '__Secure-kayuh-nonce', enc = new TextEncoder(), dec = new TextDecoder();
 const un64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const rand = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, '0')).join('');
@@ -62,7 +62,7 @@ export default {
       if (ride && M === 'PUT') {
         const b = obj(await text(q, BIG + 2000)); if (!b || !obj(JSON.stringify(b.info)) || JSON.stringify(b.info).length > 1000 || typeof b.data !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(b.data) || b.data.length > BIG) return json({ error: 'data' }, 400);
         await D.batch([D.prepare('INSERT INTO rides (user, id, info, data) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (user, id) DO UPDATE SET info = excluded.info, data = excluded.data').bind(me.id, +ride, JSON.stringify(b.info), b.data), D.prepare('DELETE FROM rides WHERE user = ?1 AND id <= (SELECT id FROM rides WHERE user = ?1 ORDER BY id DESC LIMIT 1 OFFSET ?2)').bind(me.id, RIDES)]); // the oldest make way
-        let e = badge(me); if (!e && b.info.m >= FAR) { await D.prepare('INSERT INTO early (user, at, seal) SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM early) < ?4 AND NOT EXISTS (SELECT 1 FROM early WHERE user = ?1)').bind(me.id, now(), rand(16), EARLY).run(); e = badge(await D.prepare('SELECT no, at AS since FROM early WHERE user = ?').bind(me.id).first()); }
+        let e = badge(me); if (!e && (await D.prepare("SELECT SUM(json_extract(info, '$.m')) AS m FROM rides WHERE user = ? AND json_type(info, '$.m') IN ('integer', 'real') AND json_extract(info, '$.m') > 0").bind(me.id).first()).m >= FAR) { await D.prepare('INSERT INTO early (user, at, seal) SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM early) < ?4 AND NOT EXISTS (SELECT 1 FROM early WHERE user = ?1)').bind(me.id, now(), rand(16), EARLY).run(); e = badge(await D.prepare('SELECT no, at AS since FROM early WHERE user = ?').bind(me.id).first()); }
         return json({ ok: true, early: e });
       }
       if (ride && M === 'GET') { const r = await D.prepare('SELECT data FROM rides WHERE user = ? AND id = ?').bind(me.id, +ride).first(); return r ? json({ data: r.data }) : json({ error: 'not found' }, 404); }
