@@ -210,8 +210,8 @@ class App {
   feelRow() { return `<h3>Slope you feel</h3><div class="seg">${FEEL.map(f => `<button data-m="f-${f}" aria-pressed="${f === this.ui.s.feel}">${f}%</button>`).join('')}</div>`; }
   // how big the figures on the ride screen are: 1, 2 or 3. What the rider picked is held back where it would not fit beside the rest
   figs() {
-    const n = this.ui.s.hud, W = innerWidth, H = innerHeight, C = document.body.classList, room = C.contains('inroom'), small = W <= 900 || H <= 560, flat = H <= 560 && W > H; C.toggle('big', n > 1); C.toggle('big3', n > 2); if (n < 2) return;
-    let z, r; if (!small) { z = Math.min((n > 2 ? 1.6 : 1.3) * clamp(W / 1366, 1, 1.25), (W - 272) / 614, (H - 222) / 288); r = z; } else { const side = flat && room ? 390 : flat ? 212 : 162; z = Math.min((n > 2 ? 1.5 : 1.25) * clamp(Math.min(W, H) / 600, 1, 1.3), (H - 122) / 196, (W - 8 - side) / 226, (W - 350) / 226); r = Math.min(z, (H - 147) / 199, (W - 8 - 226 * z) / side); }
+    const n = this.ui.s.hud, W = innerWidth, H = innerHeight, C = document.body.classList, room = C.contains('inroom'), small = W <= 900 || H <= 560, flat = H <= 560 && W > H; C.toggle('hz2', n > 1); C.toggle('hz3', n > 2); if (n < 2) return;
+    let z, r; if (!small) { z = Math.min((n > 2 ? 1.6 : 1.3) * clamp(W / 1366, 1, 1.25), (W - 272) / 614, (H - 222) / 288); r = z; } else { const side = flat && room ? 390 : flat ? 212 : 162; z = Math.min((n > 2 ? 1.5 : 1.25) * clamp(Math.min(W, H) / 600, 1, 1.3), (H - 122) / 196, (W - 8 - side) / 226, (W - 350) / 226); r = Math.min(z, (H - 141) / (room ? 228 : 214), (W - 8 - 226 * z) / side); }
     const S = document.body.style; S.setProperty('--z', Math.max(1, z).toFixed(3)); S.setProperty('--zr', Math.max(1, r).toFixed(3));
   }
   grow() { const S = this.ui.s; S.hud = S.hud % 3 + 1; this.ui.save(); this.figs(); this.ui.toast(['Ride screen: normal size', 'Ride screen: large', 'Ride screen: extra large'][S.hud - 1], 1800); }
