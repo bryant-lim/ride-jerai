@@ -89,7 +89,7 @@ function onRoad(road, x, z, m) { for (const l of road.legs(x, z) || []) { if (!l
 const join = (mesh, parts) => { for (const [m, l] of parts) mesh(mergeGeometries(l.map(g => { const q = g.index ? g.toNonIndexed() : g; q.deleteAttribute('uv'); return q; })), m); parts.clear(); };
 
 // roads that pass over this one, on concrete decks, with a grass bank at each end
-function flyovers(road, ter, mesh, clear) {
+export function flyovers(road, ter, mesh, clear) {
   const conc = U({ color: 0x9c998f }), pale = U({ color: 0xaaa79c }), steel = U({ color: 0x8d9296, metalness: .4, roughness: .5 }), parts = new Map(), add = (m, g) => (parts.get(m) || parts.set(m, []).get(m)).push(g);
   for (const [w, ...f] of road.over) {
     const L = []; for (let i = 0; i < f.length; i += 2) L.push([f[i], f[i + 1]]); const S = [0]; for (let i = 1; i < L.length; i++) S.push(S[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1])); const len = S[S.length - 1];

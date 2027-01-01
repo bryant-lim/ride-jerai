@@ -30,6 +30,7 @@ export const AC = { in: pic('<circle cx="12" cy="8" r="4"/><path d="M4 20.500c.6
 const LAST = 10; // early adopter places left when the warning starts
 const FTP = [50, 600]; // watts that can be entered
 const VERSIONS = [ // shown in Settings, Version: newest first. Add one with each release
+  ['1.4', [['New', ['New route: Genting Sempah, the forest climb from Hospital Orang Asli up to the overhead bridge', 'Two ways to ride it: the full climb (15.4 km, 496 m up) and the Last 3.6 km']]]],
   ['1.3', [['New', ['New route: Sekinchan, flat lanes through the paddy fields, past the old aeroplane, the village temple and the wishing tree', 'Two ways to ride it: Beach ride (21.6 km) and Paddy loop (16 km)']]]],
   ['1.2', [['New', ['New route: Putrajaya, 27 km on wide town roads, past Putrajaya Lake and over Bukit Bangang', 'Two ways to ride it: Tempo loop (27.1 km) and Easy recovery (15 km)']]]],
   ['1.1.6', [['New', ['A warning on the first screen when only 10 early adopter places are left, with the distance you still need to ride']]]],
