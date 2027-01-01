@@ -1,4 +1,4 @@
-// Sensors over Web Bluetooth, by their standard services: heart rate, cadence and power. Browsers cannot hear ANT+.
+// Sensors over Web Bluetooth, by their standard services: heart rate, cadence and power.
 import { sleep } from './clock.js';
 const HR = 0x180d, HR_MEASURE = 0x2a37, CSC = 0x1816, CSC_MEASURE = 0x2a5b;
 export const CPS = 0x1818, CP_MEASURE = 0x2a63;
@@ -41,14 +41,15 @@ const MEM = 'kayuh.devices', mem = () => { try { return JSON.parse(localStorage.
 export const known = k => { const m = mem()[k]; return m && typeof m.name === 'string' ? m : null; };
 export const remember = (k, m) => { try { localStorage.setItem(MEM, JSON.stringify({ ...mem(), [k]: m })); } catch { } };
 export async function choose(me, k, filters, services) { // resolves to a device, or null when the list was closed
-  const m = known(k), all = IOS && me.wide, narrow = !IOS && m?.name && !me.wide; me.wide = false; services = services.map(uuid);
+  const m = known(k), all = IOS && me.wide, narrow = !IOS && m?.name && !m.ant && !me.wide; me.wide = false; services = services.map(uuid);
   if (IOS) filters = filters.map(f => f.services ? { services: f.services.map(uuid) } : f);
   try { return await navigator.bluetooth.requestDevice(all ? { acceptAllDevices: true, optionalServices: services } : narrow ? { filters: [{ name: m.name }], optionalServices: services } : { filters, optionalServices: services }); } catch (e) {
     if (IOS) { me.wide = !all; me.state('off', (all ? NO_BT : 'Nothing picked. Tap Connect again to see every device.') + why(e)); return null; } // what it says when the list is closed is not known
     me.wide = narrow; me.state('off', e.name !== 'NotFoundError' ? NO_BT : narrow ? 'Tap Connect again to see every device.' : ''); return null;
   }
 }
-export async function recall(links) { // after a reload: [kind, link] pairs
+export async function recall(links, stick) { // after a reload: [kind, link] pairs. stick: finds the trainer that was on an ANT+ stick
+  for (const [k, l] of links) { const m = known(k); if (m?.ant && m.auto && stick) stick(m).then(d => d && l.st === 'off' && l.connect(d)); }
   if (!navigator.bluetooth?.getDevices) return; let L; try { L = await navigator.bluetooth.getDevices(); } catch { return; }
   for (const [k, l] of links) { const m = known(k), d = m?.auto && l.st === 'off' && L.find(d => d.id === m.id); if (d) l.connect(d); }
 }

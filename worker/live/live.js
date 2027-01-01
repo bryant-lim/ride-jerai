@@ -12,7 +12,8 @@ export function device(ua) {
 }
 export default {
   async fetch(q, env) {
-    const u = new URL(q.url); if (q.headers.get('Upgrade') !== 'websocket') return new Response('Not found', { status: 404 });
+    const u = new URL(q.url); if (u.pathname === '/live/ant') return q.headers.get('Sec-Fetch-Site') === 'same-origin' && env.ANT_KEY ? new Response(env.ANT_KEY, { headers: { 'Cache-Control': 'no-store' } }) : new Response('Not found', { status: 404 }); // js/ant.js
+    if (q.headers.get('Upgrade') !== 'websocket') return new Response('Not found', { status: 404 });
     if (q.headers.get('Origin') !== u.origin || /bot|crawl|spider|headless|preview/i.test(q.headers.get('User-Agent') || 'bot')) return new Response('No', { status: 403 });
     return env.LIVE.getByName('kayuh').fetch(q);
   }
