@@ -11,7 +11,7 @@ export const cleanNick = s => String(s ?? '').replace(/[^\p{L}\p{N} _.\-]/gu, ''
 const rand = n => Array.from(crypto.getRandomValues(new Uint32Array(n)), v => ABC[v % ABC.length]).join('');
 export const newCode = () => rand(CODE_LEN);
 const num = (v, a, b, d = a) => { v = Number(v); return Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; };
-const profile = m => ({ nick: cleanNick(m?.nick) || 'Rider', color: /^#[0-9a-f]{6}$/i.test(m?.color) ? m.color : '#f1efe9', gear: cleanGear(m?.gear), test: !!m?.test }); // test: riding without a trainer
+const profile = m => ({ nick: cleanNick(m?.nick) || 'Rider', color: /^#[0-9a-f]{6}$/i.test(m?.color) ? m.color : '#f1efe9', gear: cleanGear(m?.gear), gold: /^\d{1,4}\.[0-9a-f]{32}$/.test(m?.gold) ? m.gold : '', test: !!m?.test }); // gold: an early adopter's pass, see account.js; test: riding without a trainer
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? new URLSearchParams(location.search).get('peer') : null; // test server, only on a developer's own machine
 const OPT = local ? { host: 'localhost', port: +local, path: '/', secure: false, config: { iceServers: [] } } : {};
 let lib; const load = () => lib ||= new Promise((ok, no) => { if (window.Peer) return ok(); const s = document.createElement('script'); s.src = new URL('./lib/peerjs.min.js', import.meta.url); s.onload = ok; s.onerror = () => { lib = null; no(new Error('lib')); }; document.head.append(s); });

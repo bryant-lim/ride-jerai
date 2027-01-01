@@ -96,7 +96,7 @@ class App {
   temp(alt) { const r = this.row(), T = this.ui.s.live ? r.T : 21.5 + 3.5 * Math.sin((this.ui.s.hour - 8) / 12 * Math.PI) - (this.weather().rain ? 2 : 0); return T + ((this.ui.s.live && r.src !== 'typical' ? RT.at[2] : 900) - alt) * .0062; }
   liveText() { const r = this.row(), w = fromForecast(r), d = new Date(Date.now() + 288e5), h = d.getUTCHours() + d.getUTCMinutes() / 60; return tl('{h} in {p}. {w}, {a}°C at the foot and {b}°C at the top.', { h: hhmm(h), p: RT.area, w: tl(w.n), a: Math.round(this.temp(RT.foot)), b: Math.round(this.temp(RT.high)) }) + ' ' + tl({ live: 'Weather is live from Open-Meteo.', forecast: 'Weather is the Open-Meteo forecast for this hour.', typical: 'The saved forecast has run out, so this is typical weather for the month and hour.' }[r.src]); }
   apply(first) { const S = this.ui.s; if (!this.car || this.laying || this.road.R !== RT) return; this.props.signs('en'); this.car.setPaint(S.color, S.metal, S.finish);  if (this.state === 'menu') this.setRide(true); const k = JSON.stringify(this.weather()); if (k !== this.wk || first) { this.atm.setWeather(this.weather(), this.state === 'menu' || first); this.wk = k; } this.traffic.on = false; if (this.state === 'menu') this.place(); this.plate(); }
-  plate() { this.bike.colour(this.ui.s.color, this.ui.s.nick, gearOf(this.ui.s)); const t = (this.ui.s.nick || 'JERAI 1').toUpperCase().slice(0, 10); if (t !== this.pt) { this.pt = t; this.car.setPlate(t); } }
+  plate() { this.bike.colour(this.ui.s.color, this.ui.s.nick, gearOf(this.ui.s), this.account?.gold || 0); const t = (this.ui.s.nick || 'JERAI 1').toUpperCase().slice(0, 10); if (t !== this.pt) { this.pt = t; this.car.setPlate(t); } }
   place() { const S = this.ui.s, st = S.mode === 'free' ? null : STAGES[this.ui.stg], go = STARTS[S.start] || STARTS[0], s = st ? st.a - 7 * stageDir(st) : go[1], down = (st ? stageDir(st) : go[2]) < 0; if (this.ps !== s + '' + down) { this.ps = s + '' + down; const n = this.grp != null ? this.room.me?.slot ?? 0 : -1; this.rider.lane = n < 0 ? LANE : LINES[n]; this.v.reset(s, (n < 0 ? -1.62 : LINES[n]) * (down ? -1 : 1), down ? -1 : 1); this.rider.reset(down ? -1 : 1); this.cp.set(this.v.x, this.v.y + 2, this.v.z); } this.pose(0); this.cp.set(this.v.x, this.v.y + 2, this.v.z); }
   // ---- bike and trainer ----
   setRide(on) { // the car stays in the scene for its headlamp and shadow settings, but on a layer no camera looks at
@@ -158,7 +158,10 @@ class App {
   sync() { const r = this.log && this.strava.st === 'on' && rides().find(r => r.id === this.log.info.id); if (r && !r.q && r.sent == null) this.strava.queue(r.id); }
   // ---- riding with friends ----
   get told() { return !!this.room && !this.room.host && (this.state === 'menu' || this.grp != null); } // the host's sky and settings hold here
-  meNow() { const S = this.ui.s; return { nick: S.nick, color: S.color, gear: gearOf(S), test: this.source.st === 'off' }; }
+  meNow() { const S = this.ui.s; return { nick: S.nick, color: S.color, gear: gearOf(S), gold: this.account.pass(this.room?.code), test: this.source.st === 'off' }; }
+  // who wears the gold jersey in this room: only with a pass that is real, and each number once
+  worn(L) { const r = this.room, on = new Set([this.account.gold]); return L.map(p => { if (p.id === r.id) return { ...p, no: this.account.gold }; const no = this.account.proof(r.code, p.gold), ok = no && !on.has(no); if (ok) on.add(no); return { ...p, no: ok ? no : 0 }; }); }
+  dressed() { const r = this.room; if (!r || this.grp == null) return; this.end.meet(this.worn(r.players.filter(p => r.race.grid.includes(p.id)))); this.mates(); this.end.update(); } // the server has answered about a jersey
   tellRoom() { const r = this.room; if (r) r.update(this.meNow(), r.host ? this.roomSet() : null); }
   roomSet() { const S = this.ui.s; return { route: RT.id, mode: S.mode, rstage: this.ui.stg, start: S.start, live: S.live, hour: S.hour, wx: S.wx, row: S.live ? (({ T, rh, p, wc, cc, vis, ws, src }) => ({ T, rh, p, wc, cc, vis, ws, src }))(this.row()) : null }; }
   // a planned ride: the one who planned it opens the room, the others come in once it is there
@@ -171,7 +174,7 @@ class App {
   }
   async roomOpen(code, make, wait) { // no code: create one
     const S = this.ui.s; if (!S.nick) { S.nick = funnyName(); this.ui.save(); } this.plate(); this.ui.own = Object.fromEntries(ROOM_KEYS.map(k => [k, S[k]])); const r = new Room(this.meNow(), this.roomSet(), (e, d) => this.onRoom(r, e, d)); this.opening = r;
-    try { await (code ? r.join(code, wait) : r.create(make)); if (r.over) return; this.room = r; this.opening = null; this.ui.rmsg = ''; this.seen = r.phase === 'race' ? r.race.n : 0; /* a ride already under way: join it with the button */ this.onRoom(r, 'room'); setTimeout(() => this.riders.warm(), 60); } catch (e) { r.leave(); if (this.opening === r) { this.opening = null; this.ui.restore(); } throw e; }
+    try { await (code ? r.join(code, wait) : r.create(make)); if (r.over) return; this.room = r; this.opening = null; this.ui.rmsg = ''; this.seen = r.phase === 'race' ? r.race.n : 0; /* a ride already under way: join it with the button */ this.onRoom(r, 'room'); this.tellRoom(); setTimeout(() => this.riders.warm(), 60); } catch (e) { r.leave(); if (this.opening === r) { this.opening = null; this.ui.restore(); } throw e; }
   }
   onRoom(r, e, d) {
     if (r === this.opening && e === 'wait') { if (this.ui.plan?.code === r.code) return this.ui.planTick(); this.ui.rmsg = d; if (this.ui.tab === 'Friends') this.ui.pane(); return; } if (r !== this.room) return;
@@ -181,7 +184,7 @@ class App {
     // nothing in the room can end a ride: if the group ride is over or our place is gone, this rider carries on alone
     if (this.grp != null && (r.phase === 'lobby' || r.race.n !== this.grp || !r.race.grid.includes(r.id))) { if (this.phase === 'ready') { this.ui.close(); this.toMenu(); } else this.alone(riding && 'The group ride has ended. You ride on alone.'); }
     if (r.phase === 'race' && r.race.n !== this.seen && r.race.grid.includes(r.id)) { this.seen = r.race.n; if (this.state === 'drive' && ['count', 'race', 'free'].includes(this.phase)) { r.out(); this.ui.toast('The host started another ride. Yours goes on.', 5000); } else { this.ui.close(); this.roomGo(); } }
-    if (this.grp != null) { this.end.meet(r.players.filter(p => r.race.grid.includes(p.id))); this.mates(); if (this.phase === 'ready') { if (r.race.at) { this.phase = 'count'; this.card = !!this.none; this.cd = (r.race.at - r.now()) / 1000; } this.readyUI(); } this.end.update(); }
+    if (this.grp != null) { this.end.meet(this.worn(r.players.filter(p => r.race.grid.includes(p.id)))); this.mates(); if (this.phase === 'ready') { if (r.race.at) { this.phase = 'count'; this.card = !!this.none; this.cd = (r.race.at - r.now()) / 1000; } this.readyUI(); } this.end.update(); }
     if (this.state === 'menu') { this.apply(); this.ui.pane(); }
   }
   roomGo() {
@@ -194,7 +197,7 @@ class App {
     if (ready && !msg) { this.alone(); this.readyUI(); return; } if (ready) { this.ui.close(); this.ui.tab = 'Friends'; } this.alone(); this.ui.restore(); if (on) { this.toMenu(); if (msg) this.home.menu('Friends'); /* say why */ } else { this.apply(true); this.ui.pane(); }
   }
   // the others of this ride who are on the road now
-  mates() { const r = this.room; this.riders.sync(this.grp == null || !r ? [] : r.players.filter(p => p.id !== r.id && p.st !== 'lobby' && r.race.grid.includes(p.id))); }
+  mates() { const r = this.room; this.riders.sync(this.grp == null || !r ? [] : this.worn(r.players.filter(p => p.id !== r.id && p.st !== 'lobby' && r.race.grid.includes(p.id)))); }
   toGo(id) { const c = this.riders.all.find(c => c.id === id); return c?.s != null && this.st ? tl('{k} km to go', { k: Math.max(0, (this.st.b - c.s) * this.sd / 1000).toFixed(1) }) : tl('Riding'); }
   rank(dt) { // running order on the road: whoever has finished, then by distance covered
     if ((this.rkT = (this.rkT || 0) - dt) > 0 || !this.st || this.grp == null) return; this.rkT = .4; if (this.end.open) for (const e of document.querySelectorAll('[data-km]')) e.textContent = this.toGo(+e.dataset.km);

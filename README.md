@@ -110,7 +110,9 @@ Riders can sign in with the person icon in the top bar of the first screens, or 
    npx wrangler deploy
    ```
 
-   For a new database, first run `npx wrangler d1 create kayuh`, put its ID in the same file, and run `npx wrangler d1 execute kayuh --remote --file schema.sql`.
+   For a new database, first run `npx wrangler d1 create kayuh`, put its ID in the same file, and run `npx wrangler d1 execute kayuh --remote --file schema.sql`. For a database from before version 1.1.4, run `schema.sql` again (it only adds what is missing) and then `early.sql`, once, before the deploy.
+
+   The first 100 riders who sign in and save a ride of 1 km or more become early adopters, with a number, a badge in **My profile** and a gold jersey. The numbers are in the table `early` and only the Worker writes them. In a group ride, each browser asks the Worker if a gold jersey is real before showing it.
 
 No email address is stored. A rider can delete everything online in **Settings**, **My profile**.
 
