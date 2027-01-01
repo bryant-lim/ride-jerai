@@ -79,6 +79,7 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 - `js/trainer.js`: Bluetooth, using the Fitness Machine Service (FTMS)
 - `js/trace.js`: the technical log of a trainer's connection, sent by `js/live.js` unless the rider turns it off, kept for 30 days and shown on `visitors.html`
 - `js/fec.js`: the messages of Tacx trainers without FTMS, such as the NEO 2 and NEO 2T, or with one that takes no slopes (ANT+ FE-C over Tacx's own Bluetooth service)
+- `js/elite.js`: the brake level of the first Elite Drivo, which has no FTMS. Written from how [QDomyos-Zwift](https://github.com/cagnulein/qdomyos-zwift) talks to it; the scale from slope to brake is not yet tuned on a real one
 - `js/sensors.js`: heart rate, cadence and power meters over Bluetooth
 - `js/ride.js`: watts to speed
 - `js/clock.js`: timers that keep going in a hidden tab
