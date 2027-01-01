@@ -55,12 +55,13 @@ const K = {
   file: [0, [0, 'en'], [1, 'u16'], [2, 'u16'], [3, 'z32'], [4, 'u32']],
   event: [21, [253, 'u32'], [0, 'en'], [1, 'en']],
   record: [20, [253, 'u32'], [0, 's32'], [1, 's32'], [2, 'u16', 5, 500], [5, 'u32', 100], [6, 'u16', 1000], [7, 'u16'], [4, 'u8'], [9, 's16', 100], [3, 'u8']],
-  lap: [19, [253, 'u32'], [2, 'u32'], [7, 'u32', 1000], [8, 'u32', 1000], [9, 'u32', 100], [21, 'u16'], [13, 'u16', 1000], [14, 'u16', 1000], [19, 'u16'], [20, 'u16'], [17, 'u8'], [15, 'u8'], [16, 'u8'], [41, 'u32'], [0, 'en'], [1, 'en'], [25, 'en'], [39, 'en']],
-  session: [18, [253, 'u32'], [2, 'u32'], [7, 'u32', 1000], [8, 'u32', 1000], [9, 'u32', 100], [22, 'u16'], [14, 'u16', 1000], [15, 'u16', 1000], [20, 'u16'], [21, 'u16'], [18, 'u8'], [16, 'u8'], [17, 'u8'], [48, 'u32'], [0, 'en'], [1, 'en'], [5, 'en'], [6, 'en'], [25, 'u16'], [26, 'u16']],
+  lap: [19, [253, 'u32'], [2, 'u32'], [7, 'u32', 1000], [8, 'u32', 1000], [9, 'u32', 100], [21, 'u16'], [13, 'u16', 1000], [14, 'u16', 1000], [19, 'u16'], [20, 'u16'], [17, 'u8'], [15, 'u8'], [16, 'u8'], [41, 'u32'], [11, 'u16'], [0, 'en'], [1, 'en'], [25, 'en'], [39, 'en']],
+  session: [18, [253, 'u32'], [2, 'u32'], [7, 'u32', 1000], [8, 'u32', 1000], [9, 'u32', 100], [22, 'u16'], [14, 'u16', 1000], [15, 'u16', 1000], [20, 'u16'], [21, 'u16'], [18, 'u8'], [16, 'u8'], [17, 'u8'], [48, 'u32'], [11, 'u16'], [0, 'en'], [1, 'en'], [5, 'en'], [6, 'en'], [25, 'u16'], [26, 'u16']],
   activity: [34, [253, 'u32'], [0, 'u32', 1000], [1, 'u16'], [2, 'en'], [3, 'en'], [4, 'en'], [5, 'u32']],
 };
 const CYCLING = 2, VIRTUAL = 58, TIMER = 0, START = 0, STOP = 4, OWN = 255; // OWN: the maker's number set aside for software without one
 
+export const kcal = J => J / 4184 / .24; // joules at the pedals to kilocalories burnt: the body turns about 24% of its energy into work
 export function fitFile(a, at, road, lat0, lon0) {
   const out = [], kinds = Object.keys(K), put = (type, v) => { const [, size, set, none] = T[type], d = new DataView(new ArrayBuffer(size)); d[set](0, v == null ? none : v, true); for (let i = 0; i < size; i++) out.push(d.getUint8(i)); };
   const seen = new Set(), say = (kind, ...v) => {
@@ -75,7 +76,7 @@ export function fitFile(a, at, road, lat0, lon0) {
     road.at(s, p); if (y0 != null && p.y > y0) up += p.y - y0; y0 = p.y; w += W; wm = Math.max(wm, W); vm = Math.max(vm, v); if (C > 0) { c += C; cn++; } const x = p.x + p.tz * 2 * dir, z = p.z - p.tx * 2 * dir; // the rider keeps two metres left of the centre line
     say('record', t0 + t, (lat0 - z / (road.mlat || M)) * SEMI, (lon0 + x / (M * k)) * SEMI, p.y, far, v, W, C < 0 ? null : Math.min(254, C), p.g * dir * 100, H < 0 ? null : H);
   }
-  say('event', end, TIMER, STOP); const all = [end, t0, end - t0, run, far, up, run ? far / run : 0, vm, w / n, wm, cn ? c / cn : null, hn ? h / hn : null, hn ? hm : null, J];
+  say('event', end, TIMER, STOP); const all = [end, t0, end - t0, run, far, up, run ? far / run : 0, vm, w / n, wm, cn ? c / cn : null, hn ? h / hn : null, hn ? hm : null, J, kcal(J)];
   say('lap', ...all, 9, 1, CYCLING, VIRTUAL); say('session', ...all, 8, 1, CYCLING, VIRTUAL, 0, 1); say('activity', end, run, 1, 0, 26, 1, end - new Date(at * 1000).getTimezoneOffset() * 60);
   const f = new Uint8Array(14 + out.length + 2), d = new DataView(f.buffer); f[0] = 14; f[1] = 0x20; d.setUint16(2, 2100, true); d.setUint32(4, out.length, true); f.set([46, 70, 73, 84], 8); d.setUint16(12, crc(f.subarray(0, 12)), true); f.set(out, 14); d.setUint16(14 + out.length, crc(f.subarray(0, 14 + out.length)), true); return f;
 }
