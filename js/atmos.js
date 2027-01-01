@@ -211,7 +211,7 @@ export class Atmosphere {
     if (key !== this.envKey && !this.flash && (!this.envT || performance.now() - this.envT > 1500)) { this.envKey = key; this.envT = performance.now(); this.bakeEnv(cam); }
   }
   bakeEnv(cam) {
-    this.u.env.value = 1; this.trees.material.color.copy(this.hemi.color).multiply(new THREE.Color(.075, .105, .045)).multiplyScalar(this.hemi.intensity); this.trees.scale.y = cam.y > 1090 ? .45 : 1; this.ground.material.color.copy(this.hemi.color).multiply(new THREE.Color(.10, .13, .07)).multiplyScalar(this.hemi.intensity);
+    this.u.env.value = 1; this.trees.material.color.copy(this.hemi.color).multiply(new THREE.Color(.075, .105, .045)).multiplyScalar(this.hemi.intensity); this.trees.scale.y = this.open ? .07 : cam.y > 1090 ? .45 : 1; /* open: flat country, where water shows the whole sky */ this.ground.material.color.copy(this.hemi.color).multiply(new THREE.Color(.10, .13, .07)).multiplyScalar(this.hemi.intensity);
     const old = this.rt; this.rt = this.pm.fromScene(this.envScene, .02, .1, 100, { size: 128 }); this.u.env.value = 0; this.env = this.rt.texture;
     for (const m of this.envMats) { m.envMap = this.env; m.needsUpdate = !m._had; m._had = true; } old?.dispose();
   }

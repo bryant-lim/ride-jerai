@@ -11,15 +11,18 @@ export function lakeMask(w) {
   for (let j = 0; j < nz; j++) { const z = z0 + (j + .5) * C, X = []; for (const r of [w.p, ...w.i]) for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; if (a[1] > z !== b[1] > z) X.push(a[0] + (z - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); } X.sort((a, b) => a - b); for (let k = 0; k + 1 < X.length; k += 2) for (let i = Math.max(0, Math.ceil((X[k] - x0) / C - .5)); i < nx && x0 + (i + .5) * C < X[k + 1]; i++) M[j * nx + i] = 1; }
   return (x, z) => { const i = Math.floor((x - x0) / C), j = Math.floor((z - z0) / C); return i >= 0 && j >= 0 && i < nx && j < nz && M[j * nx + i] === 1; };
 }
-export function lake(w, atmos) {
-  const g = new THREE.ShapeGeometry(new THREE.Shape(w.m.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2), m = new THREE.MeshStandardMaterial({ color: 0x1d4a45, roughness: .16, metalness: 0, envMapIntensity: 1.15 });
+export function water(atmos, color, roughness = .16) { // still water with small ripples
+  const m = new THREE.MeshStandardMaterial({ color, roughness, metalness: 0, envMapIntensity: 1.15 });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uNoise: G.uNoise, uTime: G.uTime }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNoise; uniform float uTime; varying vec3 vW;')
       .replace('#include <map_fragment>', 'vec4 wa=texture2D(uNoise,vW.xz*.0031), wb=texture2D(uNoise,vW.xz*.021+uTime*.0021); diffuseColor.rgb*=mix(.7,1.25,wa.r*.7+wb.g*.3);')
       .replace('#include <normal_fragment_maps>', 'float wd=length(vW-cameraPosition); vec2 wr=(texture2D(uNoise,vW.xz*.11+uTime*vec2(.011,.007)).rg-.5)*(1.-smoothstep(40.,260.,wd))+(texture2D(uNoise,vW.zx*.019-uTime*vec2(.003,.004)).rg-.5)*.7*(1.-smoothstep(300.,1800.,wd)); normal=normalize(normal+(viewMatrix*vec4(wr.x,0.,wr.y,0.)).xyz*.16);');
   };
-  atmos.useEnv(m); const e = new THREE.Mesh(g, m); e.position.y = w.y; e.receiveShadow = true; g.computeBoundingSphere(); return e;
+  atmos.useEnv(m); return m;
+}
+export function lake(w, atmos, color = 0x1d4a45) {
+  const g = new THREE.ShapeGeometry(new THREE.Shape(w.m.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2), e = new THREE.Mesh(g, water(atmos, color)); e.position.y = w.y; e.receiveShadow = true; g.computeBoundingSphere(); return e;
 }
 
 // the tower as photographed: a leafy column on a round stone platform with steps and a railing
