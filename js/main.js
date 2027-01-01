@@ -22,6 +22,7 @@ import { Bike } from './bike.js';
 import { Riders, LINES } from './riders.js';
 import { Room } from './net.js';
 import { Trainer } from './trainer.js';
+import { antKey, lastStick } from './ant.js';
 import { RideLog, rides, rideRows } from './log.js';
 import { Strava } from './strava.js';
 import { Hrm, Cadence, PowerMeter } from './sensors.js';
@@ -62,7 +63,7 @@ class App {
     this.ghost = new THREE.Group(); { const g = new Bezza(), m = new THREE.MeshBasicMaterial({ color: 0x7fb0ff, transparent: true, opacity: .22, depthWrite: false }); g.group.traverse(o => { if (o.isMesh) { o.material = m; o.castShadow = false; } }); g.group.rotation.order = 'YXZ'; this.ghost.add(g.group); this.gh = g.group; this.ghost.visible = false; sc.add(this.ghost); }
     this.smoke = new Smoke(sc); this.skids = new Skids(sc); this.post = new Post(ren, sc, cam, q); this.ap.prof = S.prof; this.camI = 0; this.state = 'menu'; this.keys = {}; this.look = { x: 0, y: 0, z: 1 }; this.orb = 0; this.cp = new THREE.Vector3(); this.cq = new THREE.Quaternion(); this.cv = new THREE.Vector3(); this.lights = null; this.res = 1; this.ft = 16; this.t = 0; this.input(); this.elev(); addEventListener('resize', () => this.size()); this.size(); this.apply(true);
     prog(76, 'Shaping the hillside…'); this.place(); this.atm.update(.016, this.now(), this.cp, this.car.group.position); await this.warm(i => prog(76 + Math.min(20, i * .5)));
-    prog(97, 'Pumping up the tyres…'); await prepare(wait); prog(98, 'Compiling shaders…'); await wait(); try { ren.compile(sc, cam); } catch { } this.last = performance.now(); this.frame(this.last); await wait(); this.ready = true; this.run(); await this.account.ready; if (this.ui.back) this.home.menu('Me'); else this.home.show(); this.music.early(); recall([['trainer', this.trainer], ...this.sensors.map(s => [s.constructor.key, s])]); this.strava.init(); this.shade();
+    prog(97, 'Pumping up the tyres…'); await prepare(wait); prog(98, 'Compiling shaders…'); await wait(); try { ren.compile(sc, cam); } catch { } this.last = performance.now(); this.frame(this.last); await wait(); this.ready = true; this.run(); await this.account.ready; if (this.ui.back) this.home.menu('Me'); else this.home.show(); this.music.early(); const ant = antKey(location.hostname === 'kayuh.aidaya.my' ? '/live/ant' : location.hostname === 'localhost' && new URLSearchParams(location.search).get('ant')); ant.then(ok => ok && this.ui.trainer()); recall([['trainer', this.trainer], ...this.sensors.map(s => [s.constructor.key, s])], m => ant.then(() => lastStick(m))); this.strava.init(); this.shade();
   }
   async warm(step) { for (let i = 0; i < 400; i++) { const left = this.ter.update(this.cp, 40), m = this.flora.update(this.cp, 30, true); step?.(i); await wait(); if (left <= 0 && m <= 0) break; if (i > 60 && QS.has('fast')) break; } } // the ground and plants around the start line
   run() { if (this.laying) return; this.last = performance.now(); this.ren.setAnimationLoop(t => this.frame(t)); }

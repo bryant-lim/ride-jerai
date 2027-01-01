@@ -1,4 +1,4 @@
-// ANT+ FE-C messages inside Tacx's own Bluetooth service, for trainers without the standard one, such as the NEO, NEO 2 and NEO 2T.
+// ANT+ FE-C messages. They come inside Tacx's own Bluetooth service, for trainers without the standard one, such as the NEO, NEO 2 and NEO 2T, and through an ANT+ USB stick (js/ant.js).
 // A message is A4 09, 4E from the trainer or 4F to it, 05, a page of 8 bytes, and all bytes before XORed together.
 const id = n => `6e40fec${n}-b5a3-f393-e0a9-e50e24dcca9e`;
 export const FEC = id(1), FEC_IN = id(2), FEC_OUT = id(3);

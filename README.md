@@ -20,7 +20,7 @@ Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving gam
 1. Open the page in Chrome or Edge on a computer, or Chrome on Android. Safari and Firefox have no Web Bluetooth. On iPhone or iPad, use the free [Bluefy](https://apps.apple.com/app/id1492822055) browser (tested with the Magene T200).
 2. Close other apps that use the trainer (Zwift, OneLap, Magene Utility). Turn the pedals to wake it.
 3. The first screen asks for your trainer: tap **Connect** beside **Smart trainer** and pick it, or skip. Do not pair it in the system's Bluetooth settings. Then choose the route and the ride.
-4. **Sensors** are optional: heart rate, cadence and a power meter, over Bluetooth. Browsers cannot receive ANT+. A cadence sensor or power meter replaces the trainer's own reading. If it drops out, the trainer's reading is used until it is back. A power meter also works without a trainer, but then nothing changes the resistance. The riding panel always shows heart rate, with a dash until a strap is heard.
+4. **Sensors** are optional: heart rate, cadence and a power meter, over Bluetooth. ANT+ sensors are not supported. A cadence sensor or power meter replaces the trainer's own reading. If it drops out, the trainer's reading is used until it is back. A power meter also works without a trainer, but then nothing changes the resistance. The riding panel always shows heart rate, with a dash until a strap is heard.
 5. **Settings** opens on **General**: the trainer and sensors, the slope you feel, the countdown (10, 5 or 3 seconds), coach, music, sound effects, volume, time and weather, and graphics quality. **My profile** holds your rider name, weight, FTP (your power zone then shows beside your watts, and the time in each zone after the ride), your bike's weight and colour, and Strava. **Version** shows the version number and what is in it (`VERSIONS` in `js/ui.js`), with older versions folded below. **My rides**, beside Settings, lists your past rides. **Select route** takes you back to the routes. Then tap **Ride solo**.
 6. Press **Start** when you are ready. The countdown runs, then the clock starts.
 
@@ -84,6 +84,7 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 
 - `js/trainer.js`: Bluetooth, using the Fitness Machine Service (FTMS)
 - `js/trace.js`: the technical log of a trainer's connection, sent by `js/live.js` unless the rider turns it off, kept for 30 days and shown on `visitors.html`
+- `js/ant.js`: a smart trainer over ANT+ (FE-C), through an ANT+ USB stick and WebUSB. Extra hardware is needed: the stick, and on Windows its WinUSB driver. The ANT+ network key is not in this repo: `worker/live` hands it out when the secret `ANT_KEY` is set, and without it the option stays hidden. Not yet tested on a real stick
 - `js/fec.js`: the messages of Tacx trainers without FTMS, such as the NEO 2 and NEO 2T, or with one that takes no slopes (ANT+ FE-C over Tacx's own Bluetooth service)
 - `js/sensors.js`: heart rate, cadence and power meters over Bluetooth
 - `js/ride.js`: watts to speed
