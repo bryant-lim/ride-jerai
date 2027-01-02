@@ -11,12 +11,12 @@ export class Riders {
   constructor(road, scene, atm, box) { Object.assign(this, { road, scene, atm, box }); this.all = []; this.spare = []; this.w = new THREE.Vector3(); this.o = {}; this.q = {}; }
   make() { const b = new Bike(false, true), small = []; b.group.visible = false; b.group.traverse(e => { if (!e.isMesh) return; e.receiveShadow = false; const g = e.geometry; if ((g.index ? g.index.count : g.attributes.position.count) < 2100) { small.push(e); e.castShadow = false; } }); this.scene.add(b.group); this.atm.useEnv(...b.mats()); return { b, small }; }
   warm() { if (!this.spare.length && !this.all.length) this.spare.push(this.make()); } // the first one takes a moment to build: do that in the menu
-  // keep one bike per rider on the road; players: [{ id, slot, nick, color, gear }]
+  // keep one bike per rider on the road; players: [{ id, slot, nick, color, gear, no }]
   sync(players) {
     for (const c of [...this.all]) if (!players.some(p => p.id === c.id)) { c.b.group.visible = false; c.tag.remove(); this.spare.push({ b: c.b, small: c.small }); this.all.splice(this.all.indexOf(c), 1); }
     for (const p of players) {
       let c = this.all.find(q => q.id === p.id); if (!c) { const tag = document.createElement('div'); tag.className = 'tag'; tag.hidden = true; this.box.append(tag); c = { id: p.id, ...(this.spare.pop() || this.make()), tag, near: true, wt: 0 }; for (const e of c.small) e.visible = true; this.all.push(c); this.wipe(c); }
-      const k = [p.color, p.nick, p.gear].join(); if (c.k !== k) { c.k = k; c.nick = p.nick; c.col = p.color; c.b.colour(p.color, p.nick, p.gear); c.label = ''; }
+      const k = [p.color, p.nick, p.gear, p.no].join(); if (c.k !== k) { c.k = k; c.nick = p.nick; c.col = p.color; c.b.colour(p.color, p.nick, p.gear, p.no || 0); c.label = ''; }
     }
   }
   wipe(c) { Object.assign(c, { p: null, s: null, d: 0, u: 0, at: 0, err: 0, turn: 0, roll: 0, push: 0, gone: 0, w: 0 }); c.b.group.visible = false; c.tag.hidden = true; }

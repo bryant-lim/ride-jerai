@@ -8,6 +8,8 @@ Ride real roads from home on a Bluetooth smart trainer such as the Magene T200. 
   - **Hantu – Perez – Kongkoi**: 37 km of rolling rainforest road from Batu 14 Hulu Langat over Bukit Hantu and Genting Perez to Kampung Kongkoi, one way, the other way, or one climb.
   - **Kongkoi – Chennah – Perez**: from Kampung Kongkoi to Kampung Chennah, round through Kampung Puom to Kongkoi again (27 km), then 13 km over the hills to Genting Perez.
 - **Dragon Back**, Selangor: a 19.4 km loop round Bukit Cerakah from Puncak Alam, or only the 5.3 km of short, steep hills in the middle. Both can be ridden in reverse.
+- **Putrajaya**: a 27.1 km loop on wide town roads through Cyberjaya and Putrajaya, past Putrajaya Lake and over Bukit Bangang, or an easy recovery ride on the gentle first 15 km.
+- **Sekinchan**: a flat 21.6 km ride from the beach through the paddy fields and back to the sea, or only the 16 km paddy loop.
 
 Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving game on the Jerai road.
 
@@ -15,11 +17,11 @@ Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving gam
 
 ## Riding with a trainer
 
-1. Open the page in Chrome or Edge on a computer, or Chrome on Android. Safari and Firefox have no Web Bluetooth.
+1. Open the page in Chrome or Edge on a computer, or Chrome on Android. Safari and Firefox have no Web Bluetooth. On iPhone or iPad, use the free [Bluefy](https://apps.apple.com/app/id1492822055) browser (tested with the Magene T200).
 2. Close other apps that use the trainer (Zwift, OneLap, Magene Utility). Turn the pedals to wake it.
 3. The first screen asks for your trainer: tap **Connect** beside **Smart trainer** and pick it, or skip. Do not pair it in the system's Bluetooth settings. Then choose the route and the ride.
 4. **Sensors** are optional: heart rate, cadence and a power meter, over Bluetooth. Browsers cannot receive ANT+. A cadence sensor or power meter replaces the trainer's own reading. If it drops out, the trainer's reading is used until it is back. A power meter also works without a trainer, but then nothing changes the resistance. The riding panel always shows heart rate, with a dash until a strap is heard.
-5. **Settings** opens on **General**: the trainer and sensors, the slope you feel, the countdown (10, 5 or 3 seconds), coach, music, sound effects, volume, time and weather, and graphics quality. **My profile** holds your rider name, weight, your bike's weight and colour, and Strava. **Version** shows the version number and what is in it (`VERSION` and `FEATURES` in `js/ui.js`). **My rides**, beside Settings, lists your past rides. **Select route** takes you back to the routes. Then tap **Ride solo**.
+5. **Settings** opens on **General**: the trainer and sensors, the slope you feel, the size of the ride screen, the countdown (10, 5 or 3 seconds), coach, music, sound effects, volume, time and weather, and graphics quality. **My profile** holds your rider name, weight, FTP (your power zone then shows beside your watts, and the time in each zone after the ride), your bike's weight and colour, and Strava. **Version** shows the version number and what is in it (`VERSIONS` in `js/ui.js`), with older versions folded below. **My rides**, beside Settings, lists your past rides. **Select route** takes you back to the routes. Then tap **Ride solo**.
 6. Press **Start** when you are ready. The countdown runs, then the clock starts.
 
 The rider waits with one foot down, gets on when you push off, and shows when you push hard: on the flat they get low over the bars, uphill they stand on the pedals. They also stand now and then to grind up a steep ramp at low cadence. A message and a chime come 250 m before each climb. Stop pedalling and the bike coasts; at about 5 km/h the rider brakes at once and steps down onto one foot until you pedal again. That is only for show.
@@ -34,19 +36,23 @@ Your watts, weight and the slope set the speed. The trainer gets the slope of th
 
 **Photo shoot:** after every ride the game takes four photos of your rider where you stopped, with your time, distance, climbing and power on them. A group ride also gets a photo of everyone with the leaderboard. Pick one, then share or save it. The photos are made in your browser and go nowhere until you share them.
 
-**Ride file:** the ride is noted once a second and kept in the browser every 10 seconds, so a closed page loses little. Save it from the result card or from **My rides** as a `.fit` file, then upload that to Strava. It is marked as a virtual ride, with the real road's position and height, your watts, cadence and heart rate. Pauses are left out of the ride time. The last 5 rides are kept.
+**Ride file:** the ride is noted once a second and kept in the browser every 10 seconds, so a closed page loses little. Save it from the result card or from **My rides** as a `.fit` file, then upload that to Strava. It is marked as a virtual ride, with the real road's position and height, your watts, cadence, heart rate and calories (worked out from your watts). Pauses are left out of the ride time. The last 5 rides are kept.
 
 **After a reload** browsers drop every Bluetooth connection. The page remembers your devices: tap **Connect** and only that one is listed. In Chrome and Edge, `chrome://flags/#enable-web-bluetooth-new-permissions-backend` lets it reconnect by itself. Reloading during a ride asks first.
 
 **Other tabs:** on a computer the ride goes on when you switch to another tab or cover the window, and the tab's title shows your watts and speed. Phones may put a hidden page to sleep. Only **Pause** pauses.
 
-Without a trainer, hold W (or Go on a phone) to try a ride at 200 W. Test rides are not saved as best times and give no ride file.
+**No trainer connected yet?** The start page of the ride has the connect buttons too. The ride starts only once a trainer or a power meter is connected. A group does not wait: whoever connects late sets off from the start line.
 
 **Full ride** starts 5 km north of the climb. It follows the line of Federal Route 1 from OpenStreetMap, at 6 to 12 m above sea level until the last 500 m, which rise to the foot of the climb at 21 m. The heights are smoothed elevation data. The road surface, its two-lane width, the trees and the street lamps there are made up, not surveyed. **Full climb** starts at the foot of the mountain.
 
 **Fraser's Hill** is the road from Kuala Kubu Bharu past the Selangor Dam lake and The Gap to the clock tower (Federal Routes 55 and 56 from OpenStreetMap), 36.6 km with 1,124 m of climbing. Heights are those recorded on a real ride; a survey puts the hilltop about 70 m higher. 5 climbs are timed on the way. The lake outline and buildings near the road are from OpenStreetMap, the hills from the AWS terrain tiles. The clock tower stands in its real place, but its look follows a photo, not measurements.
 
 **Dragon Back** is a closed loop, ridden anticlockwise, or clockwise in reverse: Persiaran Mokhtar Dahari (B49), Jalan Bukit Cerakah (1210 and B1), Jalan Bukit Cerakah 2, Jalan Paip and back up Persiaran Mokhtar Dahari, on the line from OpenStreetMap. The full loop climbs 217 m either way, and the Dragon Back stretch 97 m, or 99 m in reverse. Heights are those recorded on a real ride, with the 3.8 m its altimeter drifted over the loop taken out and its 7 s delay corrected, which a second ride the other way round and survey data both show; the height above sea level is matched to survey data and may be a few metres off. 10 climbs are timed on the way, 5 in each direction. The start and finish lines are 130 m apart. Where the real road has two carriageways the game shows one two-lane road, and most buildings of the towns are not there.
+
+**Putrajaya** is a closed loop, ridden one way: Persiaran APEC, Persiaran Multimedia, Persiaran Tasik and Persiaran Rimba Permai in Cyberjaya, a short piece of the Damansara–Puchong Highway, then Persiaran Selatan, Persiaran Timur and Persiaran Utara round Putrajaya, on the lines from OpenStreetMap. The full loop climbs 233 m and the first 15 km 92 m; the top is Bukit Bangang at 77 m. Heights are those recorded on a real ride. A made-up bend joins the end of the loop to its start. The lake outline and buildings near the road are from OpenStreetMap, the hills from the AWS terrain tiles; where a building's height is not mapped it is a guess from its kind and size. The other carriageway, the flyovers and the raised railway with its station are from OpenStreetMap too. The heights of two apartment blocks near km 18.6 are judged from photos, and so is the look of the kerbs, palms, hedges, lamps and the convention centre on its hill; where no photo was at hand, Persiaran Timur and Persiaran Utara are taken to look like Bukit Bangang. 6 climbs are timed on it.
+
+**Sekinchan** starts at the wishing tree on Pantai Redang, goes through Bagan Sekinchan and the town, round a loop in the rice fields (Jalan Tali Air 5, Ban 3, the main canal, Parit 4, Parit 5 and Tali Air 4) and home by the same road. Roads, buildings, water channels, orchards and the coast are from OpenStreetMap. The land there is almost level, so heights are set, not measured: about 2 m above the sea, with small humps where the road crosses a channel. How things look (the timber house, the temple gate, the aeroplane, the wishing tree) follows the real places but was modelled for the game, without any names or logos.
 
 **Hantu – Perez – Kongkoi** follows the road's line from OpenStreetMap (B116, B19, B32 and N32), at heights recorded on a real ride. 10 climbs on it, in both directions, are timed as you ride: the time runs on screen, and the summary lists them. They are Kayuh's own, found from the shape of the road and named after the places there, not Strava segments. Best times stay in this browser, or in your account if you sign in. Buildings near the road are from OpenStreetMap; trees, lamps, arches and road surface are made up. Changing route keeps the trainer connected.
 
@@ -58,7 +64,7 @@ Each route is one entry in `js/routes.js` with two data files: the road, and the
 
 Choose a route, tap **Group ride** beside **Ride solo**, create a room and send the code or the invite link. Up to 6 riders, each on their own trainer. The host picks the stage, the time and the weather, brings everyone to the start line and presses **Start**; one clock then runs for all. In **Free roam**, friends can join at any time.
 
-- **Plan for later** makes a link for a date and time. It shows friends a countdown, and the room opens 5 minutes before the start. The host's page opens it by itself, if it is open; friends go in by themselves too. If the host has not come by the start time, a friend can open the room. There is no server for this: the plan is in the link (`js/plan.js`).
+- **Plan for later** makes a link for a date and time. It shows friends a countdown, and the room opens an hour before the start. The host's page opens it by itself, if it is open; friends go in by themselves too. The host can also go in earlier. At the planned time the ride starts by itself, unless the host holds it. **Invite friends** sends the time, route and distance with the link. If the host has not come by the start time, a friend can open the room. There is no server for this: the plan is in the link (`js/plan.js`).
 - Nothing in a room can end your ride. If the host leaves, or your connection stays down for 5 minutes, you ride on alone and still get your time, ride file and Strava upload.
 - Everyone rides in the kit from their own profile. **Change my kit** in the room opens the colours, and the others see the change straight away.
 - After the ride everyone sees the same leaderboard with total times. It fills in as the others arrive. In free roam, which has no finish, the longest distance leads.
@@ -77,6 +83,9 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 ## Where things are
 
 - `js/trainer.js`: Bluetooth, using the Fitness Machine Service (FTMS)
+- `js/trace.js`: the technical log of a trainer's connection, sent by `js/live.js` unless the rider turns it off, kept for 30 days and shown on `visitors.html`
+- `js/fec.js`: the messages of Tacx trainers without FTMS, such as the NEO 2 and NEO 2T, or with one that takes no slopes (ANT+ FE-C over Tacx's own Bluetooth service)
+- `js/elite.js`: the brake level of the first Elite Drivo, which has no FTMS. Written from how [QDomyos-Zwift](https://github.com/cagnulein/qdomyos-zwift) talks to it; the scale from slope to brake is not yet tuned on a real one
 - `js/sensors.js`: heart rate, cadence and power meters over Bluetooth
 - `js/ride.js`: watts to speed
 - `js/clock.js`: timers that keep going in a hidden tab
@@ -99,7 +108,7 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 
 ## Sign in with Google (optional)
 
-Riders can sign in or carry on as a guest. Signed in, their settings, best times and last 300 rides follow them to any device. Guests keep everything in their own browser. The server is `worker/account/account.js`, a Cloudflare Worker with a D1 database. Until it is set up, the game shows no sign-in.
+Riders can sign in with the person icon in the top bar of the first screens, or carry on as a guest. Signed in, their settings, best times and last 300 rides follow them to any device. Guests keep everything in their own browser. The server is `worker/account/account.js`, a Cloudflare Worker with a D1 database. Until it is set up, the game shows no sign-in.
 
 1. **Google:** in the OAuth client (type *Web application*), add `https://kayuh.aidaya.my` under *Authorized JavaScript origins*. No redirect address and no client secret are needed.
 2. **Cloudflare:** put the client ID (public) in `worker/account/wrangler.toml`. Then, in the `worker/account` folder:
@@ -108,7 +117,9 @@ Riders can sign in or carry on as a guest. Signed in, their settings, best times
    npx wrangler deploy
    ```
 
-   For a new database, first run `npx wrangler d1 create kayuh`, put its ID in the same file, and run `npx wrangler d1 execute kayuh --remote --file schema.sql`.
+   For a new database, first run `npx wrangler d1 create kayuh`, put its ID in the same file, and run `npx wrangler d1 execute kayuh --remote --file schema.sql`. For a database from before version 1.1.4, run `schema.sql` again (it only adds what is missing) and then `early.sql`, once, before the deploy.
+
+   The first 100 riders who sign in and save 10 km or more of riding in total become early adopters, with a number, a badge in **My profile** and a gold jersey. The numbers are in the table `early` and only the Worker writes them. In a group ride, each browser asks the Worker if a gold jersey is real before showing it.
 
 No email address is stored. A rider can delete everything online in **Settings**, **My profile**.
 

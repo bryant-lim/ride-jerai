@@ -25,7 +25,7 @@ async function hook(q, u, env) {
   if (e?.object_type === 'athlete' && String(e.updates?.authorized) === 'false' && /^\d+$/.test(e.owner_id) && env.DB) { await table(env); await env.DB.prepare('INSERT INTO strava_left (id, at) VALUES (?1, ?2) ON CONFLICT (id) DO UPDATE SET at = ?2').bind(await tag(env, 'rider ' + e.owner_id), now()).run(); }
   return json({ ok: true });
 }
-const left = async (env, k) => { if (!k?.i || !env.DB) return null; try { const id = await tag(env, 'rider ' + k.i); return await env.DB.prepare('SELECT id FROM strava_left WHERE id = ?').bind(id).first(); } catch { return null; } }; // no table yet: nobody left
+const left = async (env, k) => { if (!k?.i || !env.DB) return null; try { return await env.DB.prepare('SELECT id FROM strava_left WHERE id = ?').bind(k.i).first(); } catch { return null; } }; // no table yet: nobody left
 // once a day: asks Strava for the webhook if it is not there, and clears old notes. A cookie lives a year at most, so a note is of no use after that
 async function daily(env) {
   if (env.DB) { await table(env); await env.DB.prepare('DELETE FROM strava_left WHERE at < ?').bind(now() - KEEP).run(); }
@@ -52,10 +52,10 @@ export default {
         const back = (w, ...set) => go('/?strava=' + w, crumb(STATE, '', 0), ...set), p = u.searchParams, state = cookie(q, STATE);
         if (!state || p.get('state') !== state) return back('error'); if (p.get('error') || !p.get('code')) return back('denied'); if (!(p.get('scope') || '').split(',').includes('activity:write')) return back('scope');
         const r = await token({ code: p.get('code'), grant_type: 'authorization_code' }); if (!r.ok) return back(r.status === 402 || r.status === 403 ? 'limit' : 'error'); const t = await r.json();
-        return back('ok', crumb(KEYS, await seal(env, { a: t.access_token, r: t.refresh_token, e: t.expires_at, n: String(t.athlete?.firstname || '').slice(0, 40), i: String(t.athlete?.id || '') }), YEAR));
+        return back('ok', crumb(KEYS, await seal(env, { a: t.access_token, r: t.refresh_token, e: t.expires_at, i: t.athlete?.id ? await tag(env, 'rider ' + t.athlete.id) : '' }), YEAR));
       }
       let k = cookie(q, KEYS); k = k ? await open(env, k) : null;
-      const note = at === 'me' && await left(env, k); if (at === 'me' && q.method === 'GET' && !note) return json({ ready: true, on: !!k, name: k?.n || '' });
+      const note = at === 'me' && await left(env, k); if (at === 'me' && q.method === 'GET' && !note) { const { n, ...rest } = k || {}; return json({ ready: true, on: !!k }, 200, n == null ? undefined : crumb(KEYS, await seal(env, rest), YEAR)); } // n: the first name, which older cookies still hold
       if (!['me', 'upload', 'logout'].includes(at) && !/^upload\/\d+$/.test(at)) return json({ error: 'not found' }, 404);
       if (!k) return at === 'logout' ? json({ ok: true }) : json({ error: 'sign in' }, 401);
       let set; if (k.e - Date.now() / 1000 < 300) { // keys last a few hours; swap them for new ones shortly before
@@ -65,7 +65,7 @@ export default {
       const headers = { Authorization: 'Bearer ' + k.a };
       if (at === 'me') { // Strava said this rider left. Ask before believing it: they may have connected again since
         const r = await fetch(api + '/athlete', { headers }); if (r.status === 401) return json({ error: 'sign in' }, 401, crumb(KEYS, '', 0));
-        if (r.ok) await env.DB.prepare('DELETE FROM strava_left WHERE id = ?').bind(note.id).run(); return json({ ready: true, on: true, name: k.n || '' }, 200, set);
+        if (r.ok) await env.DB.prepare('DELETE FROM strava_left WHERE id = ?').bind(note.id).run(); return json({ ready: true, on: true }, 200, set);
       }
       if (at === 'logout' && q.method === 'POST') { // the place at Strava must really be given back, so a failure is told and can be tried again
         const gone = r => r && (r.ok || r.status === 401); let r = await fetch(web + '/oauth/revoke', { method: 'POST', headers: { Authorization: 'Basic ' + btoa(id + ':' + secret) }, body: new URLSearchParams({ token: k.r }) }).catch(() => null);
@@ -74,7 +74,7 @@ export default {
       }
       let r; if (at === 'upload' && q.method === 'POST') {
         const file = await q.arrayBuffer(), h = new Uint8Array(file, 0, Math.min(12, file.byteLength)); if (file.byteLength > MOST || h.length < 12 || dec.decode(h.subarray(8, 12)) !== '.FIT') return json({ error: 'file' }, 400, set);
-        const f = new FormData(), ride = (u.searchParams.get('ride') || '').replace(/\D/g, '').slice(0, 12); f.set('file', new Blob([file]), `kayuh-jerai-${ride}.fit`); f.set('data_type', 'fit'); f.set('trainer', '1'); f.set('external_id', `kayuh-jerai-${ride}`); f.set('name', (u.searchParams.get('name') || 'Kayuh Jerai').slice(0, 80));
+        const f = new FormData(), ride = (u.searchParams.get('ride') || '').replace(/\D/g, '').slice(0, 12); f.set('file', new Blob([file]), `kayuh-jerai-${ride}.fit`); f.set('data_type', 'fit'); /* no 'trainer': with it Strava shows no map and 0 m climbed. The file itself says virtual ride */ f.set('external_id', `kayuh-jerai-${ride}`); f.set('name', (u.searchParams.get('name') || 'Kayuh Jerai').slice(0, 80));
         r = await fetch(api + '/uploads', { method: 'POST', headers, body: f });
       } else if (at.startsWith('upload/') && q.method === 'GET') r = await fetch(`${api}/uploads/${at.slice(7)}`, { headers }); else return json({ error: 'method' }, 405, set);
       if (r.status === 401) return json({ error: 'sign in' }, 401, crumb(KEYS, '', 0)); if (r.status === 429) return json({ error: 'busy' }, 429, set); if (r.status === 402 || r.status === 403) return json({ error: 'limit' }, 403, set);
