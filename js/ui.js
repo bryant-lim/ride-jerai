@@ -30,7 +30,7 @@ export const AC = { in: pic('<circle cx="12" cy="8" r="4"/><path d="M4 20.500c.6
 const LAST = 10; // early adopter places left when the warning starts
 const FTP = [50, 600]; // watts that can be entered
 const VERSIONS = [ // shown in Settings, Version: newest first. Add one with each release
-  ['1.7.1', [['Better', ['See every route at once: the route page is wider on laptops and tablets, and shows two routes in a row on phones']]]],
+  ['1.7.1', [['Better', ['See every route at once: the route page is wider on laptops and tablets, and shows two routes in a row on phones', 'The version number stands beside the logo on the first pages']]]],
   ['1.7', [['New', ['New route: Lojing, 77 km and about 2,310 m up from Gua Musang into the highlands, the hardest ride in Kayuh', 'Four ways to ride it: Gua Musang to Lojing (77.5 km), First half (38.7 km), Second half (38.7 km) and The Lojing climb (8.6 km)', 'Real bridges: ten of them carry you over the valleys']]]],
   ['1.6', [['New', ['New route: Wang Kelian, Perlis. From Kaki Bukit over the steep hill to the Thai border, and back over it again', 'Three ways to ride it: There and back, Kaki Bukit to Wang Kelian, or Wang Kelian to Kaki Bukit', 'There and back is one ride: you turn around at the border and come home without stopping']]]],
   ['1.5', [['New', ['New route: Cameron Highlands, 59 km and about 1,600 m up from Ipoh to the highland farms, the longest ride in Kayuh', 'Three ways to ride it: Full climb (59 km), Lower half (29.9 km) and Upper half (29.1 km)', 'Look out for the limestone hills near Ipoh, the quarry climb, the Gunung Pass rock shed and the greenhouses at the top']]]],
