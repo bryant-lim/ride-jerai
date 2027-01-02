@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, smooth, i16, noise, fbm, hash2, rng, tex } from './util.js';
 import { G } from './atmos.js';
 import { DOWN_END, past, view } from './routes.js';
-import { clockTower, lake, lakeMask } from './sights.js';
+import { clockTower, hospital, lake, lakeMask, sempahTop } from './sights.js';
 import { HALF, buildTown, dual, flyovers, otherSide } from './town.js';
 import { FARM_GLSL, Rice, buildFarm, farmRoad, ground, half, landUse } from './farm.js';
 
@@ -194,7 +194,7 @@ export function buildRoad(road, ter, scene, q, atmos) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aR; varying vec4 vR; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=aR; vW=(modelMatrix*vec4(position,1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNoise; uniform vec4 uSq; uniform float uWet,uTime; varying vec4 vR; varying vec3 vW; float gRough; vec3 gN;')
       .replace('#include <map_fragment>', `
-      float x=vR.x, sm=vR.y, hw=vR.z, vil=vR.w; float dc=length(vW-cameraPosition);
+      float x=vR.x, sm=vR.y, hw=vR.z, one=smoothstep(1.3,1.7,vR.w), vil=min(vR.w,1.); float dc=length(vW-cameraPosition);
       vec4 n1=texture2D(uNoise,vW.xz*.09), n2=texture2D(uNoise,vW.xz*.9), n3=${city ? 'mix(texture2D(uNoise,vW.xz*4.3),texture2D(uNoise,mat2(.8,.6,-.6,.8)*vW.xz*2.63),.55)' : 'texture2D(uNoise,vW.xz*4.3)'}, n4=texture2D(uNoise,vec2(x*.12,sm*.011));
       vec3 col=mix(vec3(.070,.071,.078),vec3(.125,.123,.128),n1.r*.6+n4.r*.5)${farm ? '*vec3(2.3,2.1,1.74)' : city ? '*mix(vec3(2.05,1.93,1.70),vec3(2.95,2.62,2.12),smoothstep(5.,7.,hw))' : ''}; /* the ring road is paler still */ col*=mix(${city ? '.9,1.1' : '.72,1.28'},n3.b*(1.-smoothstep(12.,60.,dc))+.5*smoothstep(12.,60.,dc));
       float tr=exp(-pow((abs(abs(x)-1.6)-.72)/.26,2.)); col*=mix(1.,.86,tr); float oil=exp(-pow((abs(x)-1.6)/.22,2.)); col*=mix(1.,.90,oil*n1.g);
@@ -202,8 +202,8 @@ export function buildRoad(road, ter, scene, q, atmos) {
       float cr=abs(texture2D(uNoise,vW.xz*.16).g-.5); cr=min(cr,abs(texture2D(uNoise,vW.zx*.21+.4).r-.5)*1.3); float crack=smoothstep(.012,.0,cr)*smoothstep(.5,.68,n1.b*.0+n1.g)*(1.-smoothstep(15.,45.,dc)); col*=1.-crack*${city ? '.14' : '.6'};
       float fw=max(fwidth(x),.004); float ax=abs(x);
       #define LN(c,w) (smoothstep((w)+fw,(w)-fw,abs(ax-(c)))*min(1.,(w)/fw*1.2))
-      float wear=smoothstep(.16,.42,n2.r*.6+n1.g*.5); float dbl=LN(.12,.055)*(1.-vil)+smoothstep(.06+fw,.06-fw,ax)*step(fract(sm/8.),.45)*vil${farm ? '*step(2.38,hw)' : ''}; col=mix(col,vec3(.80,.80,.78),dbl*wear*.92);${city ? ' float third=smoothstep(.06+fw,.06-fw,abs(x-3.4))*step(fract(sm/8.),.45)*smoothstep(6.4,6.9,hw); col=mix(col,vec3(.80,.80,.78),third*wear*.92);' : ''}
-      float edg=LN(hw-${farm ? '.2' : city ? '.75' : '.22'},.05)*smoothstep(.36,.62,n1.r+n2.g*.35)${farm ? '*smoothstep(2.6,2.75,hw)' : ''}; col=mix(col,${city ? 'vec3(.80,.80,.78),edg*.85' : 'vec3(.66,.43,.06),edg*.8*(1.-vil)'});
+      float wear=smoothstep(.16,.42,n2.r*.6+n1.g*.5); float dbl=LN(.12,.055)*(1.-vil)+smoothstep(.06+fw,.06-fw,ax)*step(fract(sm/8.),.45)*vil${farm ? '*step(2.38,hw)' : ''}; col=mix(col,vec3(.80,.80,.78),dbl*wear*.92*(1.-one));${city ? ' float third=smoothstep(.06+fw,.06-fw,abs(x-3.4))*step(fract(sm/8.),.45)*smoothstep(6.4,6.9,hw); col=mix(col,vec3(.80,.80,.78),third*wear*.92);' : ''}
+      float edg=LN(hw-${farm ? '.2' : city ? '.75' : '.22'},.05)*smoothstep(.36,.62,n1.r+n2.g*.35)${farm ? '*smoothstep(2.6,2.75,hw)' : ''}; col=mix(col,${city ? 'vec3(.80,.80,.78),edg*.85' : 'vec3(.66,.43,.06),edg*.8*(1.-vil)'}); col=mix(col,vec3(.80,.80,.78),one*wear*.9*LN(hw-.1,.07));
       float ed=hw-ax; float lit=smoothstep(.75,.0,ed+ (n2.g-.5)*.9+(n1.r-.5)*.9); vec3 leaf=mix(vec3(.15,.075,.028),vec3(.34,.17,.062),n3.r*n2.b+.2); 
       float scat=smoothstep(.93,.97,texture2D(uNoise,vW.xz*6.1).r*.55+n2.b*.25+n1.g*.35)*(1.-vil)*(1.-smoothstep(20.,50.,dc)); col=mix(col,leaf,clamp(lit*(1.-vil*.6)*${city ? '.12' : '.9'}+scat*.9,0.,1.));
       ${farm ? 'vec3 dust=mix(vec3(.24,.18,.12),vec3(.42,.35,.26),n1.g); col=mix(col,dust,smoothstep(.5,.0,ed+(n1.r-.5)*1.1+(n2.g-.5)*.5)*.85); col*=mix(1.,.86,smoothstep(2.9,2.5,hw));' : ''}${sq ? SQUARE : ''}float pud=smoothstep(.60,.72,n1.r*.7+n4.g*.35+ smoothstep(1.4,.0,ed)*.12)*uWet; float wetf=uWet*(1.-lit*.5);
@@ -230,10 +230,10 @@ export function buildRoad(road, ter, scene, q, atmos) {
   for (let a = 0; a < n - 1; a += SEG) {
     const e = Math.min(n - 1, a + SEG), P = [], R = [], I = [], kP = [], kR = [], kI = [];
     for (let i = a; i <= e; i++) {
-      const s = road.sAt(i), wl = road.WL[i], wr = road.WR[i], vil = 1 - smooth(-170, -70, past(road.R, s)), sh = city ? .3 : vil > .5 ? 2.4 : .7 /* the shoulder: a town road is tar up to the kerb */, mn = farm ? 0 : 3.25, hl = Math.max(mn, wl - sh), hr = Math.max(mn, wr - sh), row = [-wl - .15, -hl, -hl * .5, 0, hr * .5, hr, wr + .15];
-      row.forEach((d, j) => { road.rows[i * 7 + j] = d; P.push(...pt(i, d, LIFT)); R.push(d, s, d < 0 ? hl : hr, farm ? 1 : vil); if (i < e && j < 6 && s < road.twin) { const v = (i - a) * 7 + j; I.push(v, v + 1, v + 7, v + 1, v + 8, v + 7); } });
+      const s = road.sAt(i), wl = road.WL[i], wr = road.WR[i], vil = 1 - smooth(-170, -70, past(road.R, s)), sh = city ? .3 : vil > .5 ? 2.4 : .7 /* the shoulder: a town road is tar up to the kerb */, mn = farm ? 0 : 3.25, hl = Math.max(mn, wl - sh), hr = Math.max(mn, wr - sh), one = road.R.oneway && s > road.R.oneway[0] && s < road.R.oneway[1] ? 1 : 0, row = one ? [-wl - .15, -3.45, -1.7, 0, 1.7, 3.45, wr + .15] : [-wl - .15, -hl, -hl * .5, 0, hr * .5, hr, wr + .15];
+      row.forEach((d, j) => { road.rows[i * 7 + j] = d; P.push(...pt(i, d, LIFT)); R.push(d, s, one ? 3.45 : d < 0 ? hl : hr, farm ? 1 : vil + one); if (i < e && j < 6 && s < road.twin) { const v = (i - a) * 7 + j; I.push(v, v + 1, v + 7, v + 1, v + 8, v + 7); } });
       if (!farm) [-1, 1].forEach((sg, q2) => {
-        const low = drop[q2][i], par = vil > .5 ? .16 : lerp(.24, .66, smooth(1.2, -1.2, low)), w = sg < 0 ? wl : wr, th = .24, end = s < road.s0 + 6 || s > road.len - 4 || road.R.gaps?.some(([c, h, g]) => g === sg && Math.abs(s - c) < h) ? .01 : 1; /* no kerb across the mouth of a side road */
+        const low = drop[q2][i], par = vil > .5 ? .16 : lerp(.24, .66, smooth(1.2, -1.2, low)), w = sg < 0 ? wl : wr, th = .24, end = s < road.s0 + 6 || s > road.len - 4 || road.R.gaps?.some(([c, h, g]) => g === sg && Math.abs(s - c) < h) ? road.R.oneway && s > road.R.oneway[0] ? -.7 : .01 : 1; /* no kerb across the mouth of a side road */
         [[w - .02, -.05, .1], [w, par * end, .85], [w + .04, par * end + .03, 1], [w + th, par * end + .03, 1], [w + th + .04, par * end, .8], [w + th + .06, -.9, .1]].forEach(([d, y, v]) => { kP.push(...pt(i, sg * d, y)); kR.push(v, s + q2 * 1.2, 1, 0); });
         if (i < e) for (let j = 0; j < 5; j++) { const v = (i - a) * 12 + q2 * 6 + j, u = v + 12; if (sg > 0) kI.push(v, v + 1, u, v + 1, u + 1, u); else kI.push(v, u, v + 1, v + 1, u, u + 1); }
       });
@@ -301,6 +301,7 @@ export function buildProps(road, ter, scene, q) {
     const need = wd + Math.min(w, l) / 2 + 1.4; if (Math.abs(q1.d) < need) continue; if (Rt.city && (!offRoad(x, z, w, l, a) || q1.d > 0 && dual(road, q1.s) && q1.d - Math.min(w, l) / 2 < dual(road, q1.s) + HALF + 2)) continue; house(x, z, w, l, a, tall || (w * l > 300 ? 6.4 : 3.4 + r() * .8), town ? ['#cbbfa6', '#d8cfba', '#b9b09c'][r() * 3 | 0] : up2 ? '#ece6d8' : wc[r() * 6 | 0], town ? ['#54413a', '#45403f', '#5e463c', '#8a3f30'][r() * 4 | 0] : up2 ? '#a34a32' : rc[r() * 5 | 0]); }
   // Fraser's Hill clock tower, in the middle of its square
   let tower = null; if (Rt.id === 'fraser') { const p = place(36735, -6.4); tower = clockTower(); tower.group.position.set(p.x, road.height(36735, -6.4), p.z); tower.group.rotation.y = p.yaw; grp.add(tower.group); clear.push([p.x, p.z, 17]); }
+  if (Rt.id === 'sempah') for (const f of [hospital, sempahTop]) f(road, ter, place, house, (g, m, far = 900) => { g.computeBoundingSphere(); const e = new THREE.Mesh(g, m); e.castShadow = e.receiveShadow = true; return cell(e, g.boundingSphere, far); }, clear);
   // Forestry museum: dark timber house behind a plum wall and mint planters, as in the footage
   if (jerai) { const s = 7875, p = place(s, 26); house(p.x, p.z, 11, 20, -p.yaw + Math.PI / 2 * 0, 5.4, '#4a3530', '#3a2a28', 1.4, road.height(s, 10) + .4); const wm = U({ color: 0x5a2f3a }), mint = U({ color: 0x9fd8b8 }); for (let k = -24; k <= 24; k += 4) { const a = place(s + k, 15.2); add(new THREE.BoxGeometry(.35, 2, .5), wm, a.x, road.height(s + k, 12) + .8, a.z, a.yaw); add(new THREE.BoxGeometry(.18, 1.1, 3.6), k % 8 ? wm : mint, a.x + a.p.tx * 2, road.height(s + k, 12) + .5, a.z + a.p.tz * 2, a.yaw); } clear.push([p.x, p.z, 16]); }
   // resort block
