@@ -6,7 +6,7 @@ Ride real roads from home on a Bluetooth smart trainer such as the Magene T200. 
 - **Wang Kelian**, Perlis: from Kaki Bukit over the hill to the Thai border and back, 23.8 km and about 480 m up, or only one way.
 - **Cameron Highlands**, Perak to Pahang: 59 km and about 1,600 m up from Ipoh through Simpang Pulai to the highland farms, or only the lower or upper half.
 - **Lojing**, Kelantan: 77.5 km and about 2,310 m up from Gua Musang into the highlands, or only the first half, the second half or the last climb.
-- **Datai RSW**, Langkawi: from Kuala Muda past the harbour to the rainforest at Datai Bay and back the same way (RSW means Return Same Way), 53 km and about 605 m up, or one way: Kuala Muda to Datai or Datai to Kuala Muda, 26.4 km each.
+- **Datai - Langkawi**: from Kuala Muda past the harbour to the rainforest at Datai Bay and back the same way, 53 km and about 605 m up, or one way: Kuala Muda to Datai or Datai to Kuala Muda, 26.4 km each.
 - **Batu Arang**, Selangor: 40.8 km and about 240 m up from Ijok past Fruit Valley and Monkey Valley to the old coal town, both ways round, and the 6.7 km dead-flat straight as a ride of its own.
 - **Fraser's Hill**, Selangor and Pahang: 36.6 km from Kuala Kubu Bharu, past the Selangor Dam lake and The Gap, to the clock tower.
 - **Hulu Langat Series**, Selangor and Negeri Sembilan: Bukit Hantu, Genting Perez, Kongkoi, Chennah and back. 11 rides on two roads:
@@ -66,7 +66,7 @@ Your watts, weight and the slope set the speed. The trainer gets the slope of th
 
 **Lojing** follows road 185 from its junction near Kuala Betis, and the old road through Lojing town on the last climb. The line, the other carriageway and the bridges are from OpenStreetMap. Heights are blended from the Copernicus and SRTM surveys and a course file: bridges run level from bank to bank, and slopes over 12 % are shaved off. The start, the house at Pos Blau, the farms and the finish are drawn by the game.
 
-**Datai RSW** follows Routes 115, 114, 113 and 161 in Langkawi. The line, the bridges, the rock tunnel at Temurun and the map buildings are from OpenStreetMap; the ground is from open height surveys, and the road heights were checked against measured rides. The places beside the road were built after photos, without any brand, hotel or company name.
+**Datai - Langkawi** follows Routes 115, 114, 113 and 161 in Langkawi. The line, the bridges, the rock tunnel at Temurun and the map buildings are from OpenStreetMap; the ground is from open height surveys, and the road heights were checked against measured rides. The places beside the road were built after photos, without any brand, hotel or company name.
 
 **Batu Arang** starts on Route 54 in Ijok, turns round at the traffic lights, and follows Jalan Saga, the roads through Bestari Jaya and B111 to the main road again. The reverse ride ends where the long flat ends, because the last 5 km would be against the traffic. The line, the buildings and the second carriageway are from OpenStreetMap. Heights are from two bike computers and the Copernicus survey. The shops, petrol stations, temples, the mosque fence, the roundabout and the creepers are drawn by the game, with general words on the signs.
 
