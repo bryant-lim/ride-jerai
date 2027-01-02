@@ -133,3 +133,36 @@ export function sempahBends(road, ter, place, house, cell, clear) {
     cell(mergeGeometries(L), pm); clear.push([p.x, p.z, w * .6 + 1]); for (const t of [.25, .5, .75]) clear.push([p.x + (q.x - p.x) * t, p.z + (q.z - p.z) * t, 3]);
   }
 }
+
+// A rock shed: a concrete roof over a mountain road, a solid wall against the hill and open columns on the valley side.
+export function rockShed(road, ter, place, cell, clear) {
+  const [a, b] = road.R.shed, L = 6, H = 5.7, con = new THREE.MeshStandardMaterial({ color: 0xa3a29b, roughness: .95, metalness: 0 }), soil = new THREE.MeshStandardMaterial({ color: 0x55603a, roughness: 1, metalness: 0 });
+  for (let c = a; c < b; c += 102) {
+    const C = [], G2 = [], box = (to, w, h, l, s, d, y) => { const p = place(s, d); to.push(new THREE.BoxGeometry(w, h, l).rotateY(p.yaw).translate(p.x, road.height(s, 0) + y + h / 2, p.z)); };
+    for (let s = c; s < Math.min(b, c + 102); s += L) {
+      const m = s + L / 2, l = L + .35; box(C, 14.6, .7, l, m, 1, H); box(C, .7, H + 1, l, m, 7.4, -1); box(C, .75, .8, l, m, -5.75, H - .75); box(C, .45, 1.9, l, m, -5.75, -1.1); box(C, .7, H + 1, .8, s, -5.75, -1); box(G2, 11, .5, l, m, 2.6, H + .68); if ((s - a) % 12 === 0) box(C, 12.6, .55, .5, s, .8, H - .5);
+      for (const d of [-7, 9]) { const p = place(m, d); clear.push([p.x, p.z, 5]); }
+    }
+    cell(mergeGeometries(C), con, 1500); cell(mergeGeometries(G2), soil, 1500);
+  }
+}
+
+// The farms at the top: long plastic greenhouses in rows, and vegetable beds between them, wherever the slope allows.
+export function highFarms(road, ter, place, cell, clear) {
+  const r = rng(77), film = new THREE.MeshStandardMaterial({ roughness: .5, metalness: 0, side: THREE.DoubleSide, map: tex(256, 64, (c, w, h) => { c.fillStyle = '#c9d2cc'; c.fillRect(0, 0, w, h); for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(${r() < .5 ? '120,140,120' : '245,250,246'},${r() * .22})`; c.fillRect(r() * w, 0, 2 + r() * 14, h); } c.fillStyle = 'rgba(90,104,100,.75)'; for (let x = 0; x < w; x += 32) c.fillRect(x, 0, 3, h); }, { repeat: true }) }), rib = new THREE.MeshStandardMaterial({ color: 0x8c9494, roughness: .5, metalness: .4 });
+  const beds = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, map: tex(128, 128, (c, w) => { c.fillStyle = '#4b3422'; c.fillRect(0, 0, w, w); for (let x = 0; x < w; x += 32) for (let y = 0; y < w; y += 16) { c.fillStyle = `hsl(${92 + r() * 22},${38 + r() * 14}%,${30 + r() * 12}%)`; c.beginPath(); c.ellipse(x + 16, y + 8, 12, 8.5, 0, 0, 7); c.fill(); } }, { repeat: true }) });
+  const free = (x, z, R) => { const q = road.project(x, z), e = road.at(q.s, {}); return Math.abs(q.d) > R + (q.d < 0 ? e.wl : e.wr) + 3.5 && !clear.some(c => Math.hypot(c[0] - x, c[1] - z) < c[2] + R); };
+  for (const [a, b] of road.R.farms) for (let c = a; c < b; c += 400) {
+    const F = [], B = [], D = [], own = [];
+    for (let s = c; s < Math.min(b, c + 400); s += 17) for (const sg of [-1, 1]) for (const far of [26, 60, 96, 134]) {
+      const d = sg * (far + r() * 8), n = 2 + (r() * 3 | 0), w = 6.4, l = 22 + r() * 14, R = Math.hypot(n * w, l) / 2, p = place(s, d), x = p.x, z = p.z, yaw = p.yaw; if (r() < .15 || !free(x, z, R)) continue;
+      const cs = Math.cos(yaw), sn = Math.sin(yaw), at = (u, v) => [x + u * cs + v * sn, z - u * sn + v * cs], hs = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].map(([i, j]) => ter.H(...at(i * n * w / 2, j * l / 2))), lo = Math.min(...hs), hi = Math.max(...hs); if (hi - lo > 15) continue;
+      if (hi - lo < 7.5 && r() < .74) {
+        const y = hi - .6, turn = (g, u, v, h) => g.translate(u, h, v).rotateY(yaw).translate(x, y, z);
+        for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * w; F.push(turn(new THREE.CylinderGeometry(w / 2, w / 2, l, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).scale(1, .62, 1).toNonIndexed(), u, 0, 2.3)); F.push(turn(new THREE.BoxGeometry(w - .04, 2.3 + hi - lo + 1, l).toNonIndexed(), u, 0, (2.3 - (hi - lo) - 1) / 2)); for (let v = -l / 2; v <= l / 2; v += l / 5) B.push(turn(new THREE.BoxGeometry(.09, 2.4, .09), u - w / 2, v, 1.2)); }
+      } else { const N = 8, P = [], I = [], V = []; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const u = (i / N - .5) * n * w * 1.3, v = (j / N - .5) * l, q = at(u, v); P.push(q[0], ter.H(...q) + .28, q[1]); V.push(u / 5.6, v / 5.6); if (i < N && j < N) { const k = j * (N + 1) + i; I.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(V, 2)); g.setIndex(I); g.computeVertexNormals(); D.push(g); }
+      clear.push([x, z, R]);
+    }
+    if (F.length) { cell(mergeGeometries(F), film, 1800); cell(mergeGeometries(B), rib, 400); } if (D.length) cell(mergeGeometries(D), beds, 1500);
+  }
+}

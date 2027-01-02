@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, smooth, i16, noise, fbm, hash2, rng, tex } from './util.js';
 import { G } from './atmos.js';
-import { DOWN_END, past, view } from './routes.js';
-import { clockTower, hospital, lake, lakeMask, sempahBends, sempahTop } from './sights.js';
+import { DOWN_END, past, view, oneWay } from './routes.js';
+import { clockTower, highFarms, hospital, lake, lakeMask, rockShed, sempahBends, sempahTop } from './sights.js';
 import { HALF, buildTown, dual, flyovers, otherSide } from './town.js';
 import { FARM_GLSL, Rice, buildFarm, farmRoad, ground, half, landUse } from './farm.js';
 
@@ -101,10 +101,10 @@ export class Terrain {
     const N = G.uNoise, uLand = { value: new THREE.Vector2(this.road.R.low, this.road.R.rural) }; // how much higher the open valley lies, and 1 where it is grass, not padi
     const use = this.road.use; this.mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
     this.mat.onBeforeCompile = s => {
-      Object.assign(s.uniforms, { uNoise: N, uWet: G.uWet, uTime: G.uTime, uLand }, use ? { uUse: { value: use.tex }, uFarm: { value: use.rect } } : {});
+      Object.assign(s.uniforms, { uNoise: N, uWet: G.uWet, uTime: G.uTime, uLand, uKarst: { value: this.road.R.karst ?? -1e6 } }, use ? { uUse: { value: use.tex }, uFarm: { value: use.rect } } : {});
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aE; varying float vE; varying vec3 vW; varying vec3 vNw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aE; vW=(modelMatrix*vec4(position,1.)).xyz; vNw=normal;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        uniform sampler2D uNoise; ${use ? 'uniform sampler2D uUse; uniform vec4 uFarm;' : ''} uniform float uWet,uTime; uniform vec2 uLand; varying float vE; varying vec3 vW; varying vec3 vNw; float gRough; vec3 gN;`)
+        uniform sampler2D uNoise; ${use ? 'uniform sampler2D uUse; uniform vec4 uFarm;' : ''} uniform float uWet,uTime,uKarst; uniform vec2 uLand; varying float vE; varying vec3 vW; varying vec3 vNw; float gRough; vec3 gN;`)
         .replace('#include <map_fragment>', `
         float dc=length(vW-cameraPosition); vec3 n0=normalize(vNw); float st=1.-n0.y;
         vec4 a=texture2D(uNoise,vW.xz*.31), b=texture2D(uNoise,vW.xz*.037), c=texture2D(uNoise,vW.xz*.0043+.2), f=texture2D(uNoise,vW.xz*1.7);
@@ -122,6 +122,7 @@ export class Terrain {
         col=mix(col,grass*.9,smoothstep(3.4,.4,vE)*.55*(1.-smoothstep(.12,.3,st)));
         float cut=smoothstep(.12,.30,st)*near; col=mix(col,mix(soil,rock,smoothstep(.55,.72,w1.g+b.r*.25)),cut${this.road.R.city ? '*.22' : ''});
         float cliff=smoothstep(.42,.62,st)*(1.-near); col=mix(col,rock,cliff*.7*smoothstep(.45,.6,b.g));
+        float ks=smoothstep(uKarst+600.,uKarst-600.,vW.x)*smoothstep(.13,.30,st+(b.g-.5)*.22+(w2.g-.5)*.12)*(1.-near)*smoothstep(60.,85.,vW.y); col=mix(col,mix(vec3(.30,.27,.22),vec3(.62,.59,.52),w1.r)*mix(.6,1.1,w2.g),ks*.85); // limestone cliffs west of uKarst
         gRough=mix(1.,.62,uWet*.8); 
         float sea=step(vW.y,.55)*step(vW.x,-2500.)*(1.-uLand.y); if(sea>.5){ col=mix(vec3(.03,.085,.10),vec3(.075,.14,.12),c.r); gRough=.24; }
         col*=mix(1.,.62,uWet*(1.-sea)); gN=vec3(a.r-.5,0.,a.g-.5)*mix(1.3,.0,smoothstep(20.,160.,dc))+vec3(b.r-.5,0.,b.g-.5)*smoothstep(150.,500.,dc)*2.2*(1.-low)*(1.-sea);
@@ -230,10 +231,10 @@ export function buildRoad(road, ter, scene, q, atmos) {
   for (let a = 0; a < n - 1; a += SEG) {
     const e = Math.min(n - 1, a + SEG), P = [], R = [], I = [], kP = [], kR = [], kI = [];
     for (let i = a; i <= e; i++) {
-      const s = road.sAt(i), wl = road.WL[i], wr = road.WR[i], vil = 1 - smooth(-170, -70, past(road.R, s)), sh = city ? .3 : vil > .5 ? 2.4 : .7 /* the shoulder: a town road is tar up to the kerb */, mn = farm ? 0 : 3.25, hl = Math.max(mn, wl - sh), hr = Math.max(mn, wr - sh), one = road.R.oneway && s > road.R.oneway[0] && s < road.R.oneway[1] ? 1 : 0, rur = road.R.white && s > road.R.white[0] && s < road.R.white[1], row = one || rur ? [-wl - .15, -3.45, -1.7, 0, 1.7, 3.45, wr + .15] : [-wl - .15, -hl, -hl * .5, 0, hr * .5, hr, wr + .15];
+      const s = road.sAt(i), wl = road.WL[i], wr = road.WR[i], vil = 1 - smooth(-170, -70, past(road.R, s)), sh = city ? .3 : vil > .5 ? 2.4 : .7 /* the shoulder: a town road is tar up to the kerb */, mn = farm ? 0 : 3.25, hl = Math.max(mn, wl - sh), hr = Math.max(mn, wr - sh), one = oneWay(road.R, s) ? 1 : 0, rur = road.R.white && s > road.R.white[0] && s < road.R.white[1], row = one || rur ? [-wl - .15, -3.45, -1.7, 0, 1.7, 3.45, wr + .15] : [-wl - .15, -hl, -hl * .5, 0, hr * .5, hr, wr + .15];
       row.forEach((d, j) => { road.rows[i * 7 + j] = d; P.push(...pt(i, d, LIFT)); R.push(d, s, one || rur ? 3.45 : d < 0 ? hl : hr, farm ? 1 : rur ? -1 : vil + one); if (i < e && j < 6 && s < road.twin) { const v = (i - a) * 7 + j; I.push(v, v + 1, v + 7, v + 1, v + 8, v + 7); } });
       if (!farm) [-1, 1].forEach((sg, q2) => {
-        const low = drop[q2][i], par = vil > .5 ? .16 : lerp(.24, .66, smooth(1.2, -1.2, low)), w = sg < 0 ? wl : wr, th = .24, end = s < road.s0 + 6 || s > road.len - 4 ? .01 : rur ? -.7 : road.R.gaps?.some(([c, h, g]) => g === sg && Math.abs(s - c) < h) ? road.R.oneway && s > road.R.oneway[0] ? -.7 : .01 : 1; /* no kerb across the mouth of a side road */
+        const low = drop[q2][i], par = vil > .5 ? .16 : lerp(.24, .66, smooth(1.2, -1.2, low)), w = sg < 0 ? wl : wr, th = .24, end = s < road.s0 + 6 || s > road.len - 4 ? .01 : rur ? -.7 : road.R.gaps?.some(([c, h, g]) => g === sg && Math.abs(s - c) < h) ? oneWay(road.R, s) && !road.dual ? -.7 : .01 : 1; /* no kerb across the mouth of a side road */
         [[w - .02, -.05, .1], [w, par * end, .85], [w + .04, par * end + .03, 1], [w + th, par * end + .03, 1], [w + th + .04, par * end, .8], [w + th + .06, -.9, .1]].forEach(([d, y, v]) => { kP.push(...pt(i, sg * d, y)); kR.push(v, s + q2 * 1.2, 1, 0); });
         if (i < e) for (let j = 0; j < 5; j++) { const v = (i - a) * 12 + q2 * 6 + j, u = v + 12; if (sg > 0) kI.push(v, v + 1, u, v + 1, u + 1, u); else kI.push(v, u, v + 1, v + 1, u, u + 1); }
       });
@@ -307,6 +308,7 @@ export function buildProps(road, ter, scene, q) {
     const need = wd + Math.min(w, l) / 2 + 1.4; if (Math.abs(q1.d) < need) continue; if (Rt.city && (!offRoad(x, z, w, l, a) || q1.d > 0 && dual(road, q1.s) && q1.d - Math.min(w, l) / 2 < dual(road, q1.s) + HALF + 2)) continue; house(x, z, w, l, a, tall || (w * l > 300 ? 6.4 : 3.4 + r() * .8), town ? ['#cbbfa6', '#d8cfba', '#b9b09c'][r() * 3 | 0] : up2 ? '#ece6d8' : wc[r() * 6 | 0], town ? ['#54413a', '#45403f', '#5e463c', '#8a3f30'][r() * 4 | 0] : up2 ? '#a34a32' : rc[r() * 5 | 0]); }
   // Fraser's Hill clock tower, in the middle of its square
   let tower = null; if (Rt.id === 'fraser') { const p = place(36735, -6.4); tower = clockTower(); tower.group.position.set(p.x, road.height(36735, -6.4), p.z); tower.group.rotation.y = p.yaw; grp.add(tower.group); clear.push([p.x, p.z, 17]); }
+  for (const f of [Rt.shed && rockShed, Rt.farms && highFarms]) if (f) f(road, ter, place, (g, m, far = 900) => { g.computeBoundingSphere(); const e = new THREE.Mesh(g, m); e.castShadow = e.receiveShadow = true; return cell(e, g.boundingSphere, far); }, clear);
   if (Rt.id === 'sempah') for (const f of [hospital, sempahBends, sempahTop]) f(road, ter, place, house, (g, m, far = 900) => { g.computeBoundingSphere(); const e = new THREE.Mesh(g, m); e.castShadow = e.receiveShadow = true; return cell(e, g.boundingSphere, far); }, clear);
   // Forestry museum: dark timber house behind a plum wall and mint planters, as in the footage
   if (jerai) { const s = 7875, p = place(s, 26); house(p.x, p.z, 11, 20, -p.yaw + Math.PI / 2 * 0, 5.4, '#4a3530', '#3a2a28', 1.4, road.height(s, 10) + .4); const wm = U({ color: 0x5a2f3a }), mint = U({ color: 0x9fd8b8 }); for (let k = -24; k <= 24; k += 4) { const a = place(s + k, 15.2); add(new THREE.BoxGeometry(.35, 2, .5), wm, a.x, road.height(s + k, 12) + .8, a.z, a.yaw); add(new THREE.BoxGeometry(.18, 1.1, 3.6), k % 8 ? wm : mint, a.x + a.p.tx * 2, road.height(s + k, 12) + .5, a.z + a.p.tz * 2, a.yaw); } clear.push([p.x, p.z, 16]); }
