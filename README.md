@@ -6,7 +6,7 @@ Ride real roads from home on a Bluetooth smart trainer such as the Magene T200. 
 - **Wang Kelian**, Perlis: from Kaki Bukit over the hill to the Thai border and back, 23.8 km and about 480 m up, or only one way.
 - **Cameron Highlands**, Perak to Pahang: 59 km and about 1,600 m up from Ipoh through Simpang Pulai to the highland farms, or only the lower or upper half.
 - **Lojing**, Kelantan: 77.5 km and about 2,310 m up from Gua Musang into the highlands, or only the first half, the second half or the last climb.
-- **Datai RSW**, Langkawi: from Kuala Muda past the harbour to the rainforest at Datai Bay and back the same way (RSW means Return Same Way), 53 km and about 605 m up, or one way only: go 26.4 km, return 26.4 km.
+- **Datai RSW**, Langkawi: from Kuala Muda past the harbour to the rainforest at Datai Bay and back the same way (RSW means Return Same Way), 53 km and about 605 m up, or one way: Kuala Muda to Datai or Datai to Kuala Muda, 26.4 km each.
 - **Batu Arang**, Selangor: 40.8 km and about 240 m up from Ijok past Fruit Valley and Monkey Valley to the old coal town, both ways round, and the 6.7 km dead-flat straight as a ride of its own.
 - **Fraser's Hill**, Selangor and Pahang: 36.6 km from Kuala Kubu Bharu, past the Selangor Dam lake and The Gap, to the clock tower.
 - **Hulu Langat Series**, Selangor and Negeri Sembilan: Bukit Hantu, Genting Perez, Kongkoi, Chennah and back. 11 rides on two roads:
