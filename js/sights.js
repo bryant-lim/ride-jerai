@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { G } from './atmos.js';
 import { noise, rng, tex } from './util.js';
+import { dual } from './town.js';
 
 // which places lie in the lake: the real outline, on a 10 m grid
 export function lakeMask(w) {
@@ -134,17 +135,46 @@ export function sempahBends(road, ter, place, house, cell, clear) {
   }
 }
 
-// A rock shed: a concrete roof over a mountain road, a solid wall against the hill and open columns on the valley side.
+// The rock shed at Gunung Pass, after photos of the inside: close-set beams under the roof, square columns on the valley side,
+// low concrete walls along both lanes and a tall wall against the hill, streaked black by the rain.
 export function rockShed(road, ter, place, cell, clear) {
-  const [a, b] = road.R.shed, L = 6, H = 5.7, con = new THREE.MeshStandardMaterial({ color: 0xa3a29b, roughness: .95, metalness: 0 }), soil = new THREE.MeshStandardMaterial({ color: 0x55603a, roughness: 1, metalness: 0 });
-  for (let c = a; c < b; c += 102) {
-    const C = [], G2 = [], box = (to, w, h, l, s, d, y) => { const p = place(s, d); to.push(new THREE.BoxGeometry(w, h, l).rotateY(p.yaw).translate(p.x, road.height(s, 0) + y + h / 2, p.z)); };
-    for (let s = c; s < Math.min(b, c + 102); s += L) {
-      const m = s + L / 2, l = L + .35; box(C, 14.6, .7, l, m, 1, H); box(C, .7, H + 1, l, m, 7.4, -1); box(C, .75, .8, l, m, -5.75, H - .75); box(C, .45, 1.9, l, m, -5.75, -1.1); box(C, .7, H + 1, .8, s, -5.75, -1); box(G2, 11, .5, l, m, 2.6, H + .68); if ((s - a) % 12 === 0) box(C, 12.6, .55, .5, s, .8, H - .5);
-      for (const d of [-7, 9]) { const p = place(m, d); clear.push([p.x, p.z, 5]); }
+  const [a, b] = road.R.shed, L = 4.2, r = rng(51), U = o => new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0, ...o });
+  const spots = (c, w, h, n) => { for (let i = 0; i < n; i++) { const g = r() < .5 ? 40 : 205; c.fillStyle = `rgba(${g},${g * .97},${g * .85},${r() * .05})`; c.beginPath(); c.ellipse(r() * w, r() * h, 8 + r() * 60, 6 + r() * 40, r() * 3, 0, 7); c.fill(); } };
+  const con = U({ map: tex(256, 256, (c, w) => { c.fillStyle = '#a19b88'; c.fillRect(0, 0, w, w); spots(c, w, w, 110); c.fillStyle = 'rgba(40,38,30,.35)'; for (let i = 0; i < 40; i++) c.fillRect(r() * w, r() * w, 2, 2); }, { repeat: true }) }), soil = U({ color: 0x4d5a33 });
+  const wall = U({ side: THREE.DoubleSide, map: tex(2048, 256, (c, w, h) => {
+    c.fillStyle = '#948d76'; c.fillRect(0, 0, w, h); spots(c, w, h, 420); c.fillStyle = 'rgba(40,38,28,.35)'; for (const y of [84, 170]) c.fillRect(0, y, w, 2); for (let x = 0; x < w; x += 128) c.fillRect(x, 0, 2, h);
+    for (let i = 0; i < 330; i++) { const x = r() * w, k = .6 + .4 * Math.abs(Math.sin(x * .006)), l = h * (.25 + r() * .8) * k, q = 3 + r() * 17, g = c.createLinearGradient(0, 0, 0, l), dk = r() < .8 ? '22,22,16' : '70,76,40'; g.addColorStop(0, `rgba(${dk},${.45 + r() * .4})`); g.addColorStop(.7, `rgba(${dk},${.3 * k})`); g.addColorStop(1, `rgba(${dk},0)`); c.fillStyle = g; c.beginPath(); c.moveTo(x - q * .7, 0); c.lineTo(x + q * .7, 0); c.lineTo(x + q * .25, l); c.lineTo(x - q * .25, l); c.fill(); }
+  }, { repeat: true }) });
+  for (let c = a; c < b; c += L * 24) {
+    const C = [], T = [], P = [], V = [], I = [], e = Math.min(b, c + L * 24), box = (to, w, h, l, s, d, y, roll = 0) => { const p = place(s, d); to.push(new THREE.BoxGeometry(w, h, l).rotateZ(roll).rotateY(p.yaw).translate(p.x, road.height(s, 0) + y + h / 2, p.z)); };
+    for (let s = c, k = 0; s < e; s += L, k++) {
+      const m = s + L / 2, l = L + .3;
+      box(C, .34, 1.5, l, m, -4.62, -.55); box(C, .34, 1.5, l, m, 4.78, -.55); box(C, .8, .75, l, m, -5.35, 4.75); box(C, .74, 6.6, .74, s, -5.35, -1.6); if (k % 12 === 6) box(C, .74, 6.6, .74, s + .8, -5.35, -1.6);
+      for (const u of [0, L / 2]) { box(C, 12, .78, .5, s + u, .55, 5.3, -.06); box(C, .55, .5, .7, s + u, 6.05, 5.35); } box(C, 13.2, .3, l, m, .9, 6.1, -.06); box(C, .6, 8, l, m, 6.62, -1.2); box(C, 1.6, .2, l, m, 5.5, -.14); box(T, 12.6, .35, l, m, 1, 6.4, -.06);
+      const q = place(m, -7); clear.push([q.x, q.z, 1.6]); for (const e of [0, 2.1]) { const q3 = place(s + e, -5); clear.push([q3.x, q3.z, 1.5]); } for (const d of [5.6, 9]) { const q2 = place(m, d); clear.push([q2.x, q2.z, 3.5]); }
     }
-    cell(mergeGeometries(C), con, 1500); cell(mergeGeometries(G2), soil, 1500);
+    for (let s = c, k = 0; s <= e + .1; s += L, k++) { const p = place(s, 6.3), y = road.height(s, 0); P.push(p.x, y - .2, p.z, p.x, y + 6.3, p.z); V.push(s / 52, 0, s / 52, 1); if (s + L <= e + .1) { const v = k * 2; I.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(V, 2)); g.setIndex(I); g.computeVertexNormals(); cell(g, wall, 900); cell(mergeGeometries(C), con, 1500); cell(mergeGeometries(T), soil, 1500);
   }
+}
+
+// The finish near CB Hills, after a photo: tree ferns and banana plants behind the rail, and an old digger left to rust.
+export function cameronFinish(road, ter, place, cell, clear) {
+  const r = rng(59), U = o => new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0, ...o }), sets = new Map(), put = (m, g) => { const k = g.index ? g.toNonIndexed() : g; (sets.get(m) || sets.set(m, []).get(m)).push(k); };
+  const frond = U({ color: 0x4f7a2a, side: THREE.DoubleSide }), leaf = U({ color: 0x6f9a35, side: THREE.DoubleSide, roughness: .55 }), bark = U({ color: 0x3b2c20 }), stem = U({ color: 0x7d8a45 });
+  // a leaf that rises, then droops: cut > 0 gives it teeth like a fern's
+  const blade = (len, wide, rise, droop, cut) => { const P = [], N = cut ? 15 : 7, at = t => [t * len * (1 - .18 * t * droop), rise * t * 2 - droop * t * t * len * .62], W = t => wide * Math.sin(Math.PI * Math.min(1, .12 + t * .9)) ** .8; for (let i = 0; i < N; i++) { const t = i / N, u = (i + (cut ? .62 : 1)) / N, [x0, y0] = at(t), [x1, y1] = at(u), a = W(t), b = W(u) * (cut ? .9 : 1); for (const k of [-1, 1]) P.push(x0, y0, 0, x1, y1, 0, x0 + (cut ? .12 : 0), y0 - a * .25, k * a, x1, y1, 0, x1 + (cut ? .12 : 0), y1 - b * .25, k * b, x0 + (cut ? .12 : 0), y0 - a * .25, k * a); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); return g; };
+  const plant = (s, d, fern) => { const p = place(s, d), y = ter.H(p.x, p.z) - .1, h = fern ? 2.4 + r() * 2.8 : 1.5 + r() * .9, n = fern ? 13 : 8, z = .85 + r() * .35; put(fern ? bark : stem, new THREE.CylinderGeometry(fern ? .1 : .12, fern ? .15 : .19, h, 7).translate(p.x, y + h / 2, p.z)); for (let i = 0; i < n; i++) put(fern ? frond : leaf, (fern ? blade(2.5 * z, .42, .5, .75, 1) : blade(2.3 * z, .36, 1 + r() * .7, .7 + r() * .4, 0)).rotateY(i / n * 6.283 + r() * .5).translate(p.x, y + h - .05, p.z)); clear.push([p.x, p.z, 1.6]); };
+  for (let i = 0; i < 20; i++) plant(59084 + i * 4.6 + r() * 2, 7.6 + r() * 8, i > 3); for (let i = 0; i < 7; i++) plant(59074 + r() * 9, 10.5 + r() * 5, false);
+  for (let s = 47600; s < 58900; s += 46) if (r() < .62) plant(s + r() * 20, (r() < .5 ? -1 : 1) * (7.5 + r() * 5), true);
+  // the digger
+  const s0 = 59070, p = place(s0, 9.6), y = Math.max(ter.H(p.x, p.z), road.height(s0, 5) - .6), rust = U({ color: 0x8f4a22, roughness: .9 }), blue = U({ color: 0x2c5688, roughness: .8 }), dark = U({ color: 0x23272b }), track = U({ color: 0x5d3a25, roughness: 1 });
+  const bx = (m, w, h, l, x, v, z, tilt = 0) => put(m, new THREE.BoxGeometry(w, h, l).rotateX(tilt).translate(x, v + h / 2, z).rotateY(p.yaw + .5).translate(p.x, y, p.z));
+  for (const k of [-.85, .85]) { bx(track, .42, .5, 2.5, k, .08, 0); for (const z of [-1.25, 1.25]) put(track, new THREE.CylinderGeometry(.28, .28, .42, 14).rotateZ(Math.PI / 2).translate(k, .33, z).rotateY(p.yaw + .5).translate(p.x, y, p.z)); bx(dark, .44, .16, 2, k, .25, 0); } bx(dark, 1, .3, 1, 0, .5, 0);
+  bx(blue, 1.75, .38, 2, 0, .8, -.25); bx(rust, 1.72, .55, 1.25, 0, 1.15, -.65); bx(dark, 1.3, .3, .5, 0, 1.3, -1.2); for (const [x, z] of [[.05, .1], [.05, .95], [.85, .1], [.85, .95]]) bx(dark, .07, 1.45, .07, x, 1.15, z); bx(dark, .95, .08, 1.05, .45, 2.58, .52); bx(dark, .5, .5, .45, .45, 1.15, .4);
+  bx(rust, .26, 2.1, .3, -.4, 1.05, 1.35, .75); bx(rust, .24, 1.5, .26, -.4, 1.75, 2.55, 1.9); bx(rust, .2, 1.7, .22, -.4, .55, 3.25, -.35); bx(rust, .6, .5, .5, -.4, .1, 3, .3);
+  for (const d of [-3, 0, 3]) { const q = place(s0 + d, 9.6); clear.push([q.x, q.z, 2.6]); } for (const d of [-8, -16]) { const q = place(s0 + d, 9); clear.push([q.x, q.z, 3]); }
+  const far = new Map(); for (const [m, l] of sets) { for (const g of l) { g.computeBoundingSphere(); const c = g.boundingSphere.center, k = [m.uuid, Math.floor(c.x / 400), Math.floor(c.z / 400)].join(); (far.get(k) || far.set(k, [m, []]).get(k))[1].push(g); } } for (const [m, l] of far.values()) cell(mergeGeometries(l.map(g => { const c = g.clone(); for (const k of Object.keys(c.attributes)) if (!['position', 'normal', 'uv'].includes(k)) c.deleteAttribute(k); return c; })), m, 500);
 }
 
 // The farms at the top: long plastic greenhouses in rows, and vegetable beds between them, wherever the slope allows.
@@ -165,4 +195,33 @@ export function highFarms(road, ter, place, cell, clear) {
     }
     if (F.length) { cell(mergeGeometries(F), film, 1800); cell(mergeGeometries(B), rib, 400); } if (D.length) cell(mergeGeometries(D), beds, 1500);
   }
+}
+
+// Places on the way up to the Cameron Highlands, after photos: the workshop and rumble strips where the quarry climb starts, the painted
+// divider and the pipes half way up it, the netted greenhouse beside the road, and the palms at the last farm.
+export function cameronRoad(road, ter, place, cell, clear) {
+  const r = rng(85), U = o => new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0, ...o }), sets = new Map(), put = (m, g) => { const k = g.index ? g.toNonIndexed() : g; k.computeBoundingSphere(); const c = k.boundingSphere.center, n = [m.uuid, Math.floor(c.x / 400), Math.floor(c.z / 400)].join(); (sets.get(n) || sets.set(n, [m, []]).get(n))[1].push(k); };
+  const box = (m, w, h, l, s, d, y, on = true, turn = 0) => { const p = place(s, d); put(m, new THREE.BoxGeometry(w, h, l).rotateY(p.yaw + turn).translate(p.x, (on ? road.height(s, d) : ter.H(p.x, p.z)) + y + h / 2, p.z)); };
+  // a strip along the road between two offsets and heights, with its picture repeated every rep metres
+  const strip = (m, a, b, d0, y0, d1, y1, rep = 4, st = 3) => { for (let c = a; c < b; c += st * 40) { const P = [], V = [], I = [], n = Math.round((Math.min(b, c + st * 40) - c) / st); for (let i = 0; i <= n; i++) { const s = c + i * st; for (const [d, y, v] of [[d0, y0, 0], [d1, y1, 1]]) { const dd = typeof d === 'function' ? d(s) : d, p = place(s, dd); P.push(p.x, road.height(s, Math.max(-5, Math.min(5, dd))) + y, p.z); V.push(s / rep, v); } if (i < n) { const k = i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(V, 2)); g.setIndex(I); g.computeVertexNormals(); put(m, g); } };
+  const two = THREE.DoubleSide, paint = (color) => U({ color, side: two, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), cream = paint(0xcfc493), white = paint(0xcfcfca), grey = U({ color: 0x8d8a80, side: two }), steel = U({ color: 0x6b7273, metalness: .4, roughness: .5 });
+  // the start of the quarry climb
+  for (let i = 0; i < 6; i++) for (const k of [0, .55]) strip(cream, 13352 + i * 9 + k, 13352.4 + i * 9 + k, -3.2, .035, -.35, .035, 4, .4);
+  { const tin = U({ color: 0x8a4a34, roughness: .7 }), plaster = U({ color: 0xa9aaa4 }), dark = U({ color: 0x2b2d2e }); for (const [s, w, l, h, c] of [[13372, 8, 9, 2.7, plaster], [13383, 7.5, 12, 3.1, plaster], [13397, 7, 13, 2.8, plaster]]) { const d = -17; box(c, w, h + 2, l, s, d, -2); box(tin, w + 1.8, .14, l + .8, s, d, h + .15); box(dark, .1, 1.9, 2.2, s, d + w / 2, .1); box(dark, .1, .9, 1.6, s + l * .3, d + w / 2, 1.1); for (const e of [-5, 0, 5]) { const p = place(s + e, d); clear.push([p.x, p.z, 6]); } }
+    const b = tex(512, 384, (c, w, h) => { c.fillStyle = '#1b4fa8'; c.fillRect(0, 0, w, h); c.strokeStyle = '#fff'; c.lineWidth = 7; c.strokeRect(12, 12, w - 24, h - 24); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 52px Figtree, Arial, sans-serif'; ['LORONG', 'KENDERAAN BERAT', 'DI HADAPAN', '100 m'].forEach((t, i) => c.fillText(t, w / 2, 74 + i * 79, 460)); }), s = 13366, d = -8.6, p = place(s, d), y = road.height(s, -5); put(U({ map: b, roughness: .5 }), new THREE.PlaneGeometry(2.2, 1.65).rotateY(p.yaw + Math.PI).translate(p.x - Math.sin(p.yaw) * .04, y + 2.3, p.z - Math.cos(p.yaw) * .04)); box(steel, 2.2, 1.65, .05, s, d, 1.475); for (const k of [-.75, .75]) box(steel, .08, 3, .08, s + .03, d + k, -1.4); for (const a of [0, -6, -12, -18]) { const q = place(s + a, d); clear.push([q.x, q.z, 2.6]); } }
+  // the divider on the quarry climb, painted with arrowheads, and the hatched edge before the bend
+  const arrows = U({ side: two, map: tex(512, 128, (c, w, h) => { c.fillStyle = '#20262f'; c.fillRect(0, 0, w, h); c.fillStyle = '#d6a520'; c.beginPath(); c.moveTo(0, h / 2); c.lineTo(110, 0); c.lineTo(300, 0); c.lineTo(190, h / 2); c.lineTo(300, h); c.lineTo(110, h); c.fill(); for (let i = 0; i < 260; i++) { const g = r() < .6 ? 36 : 130; c.fillStyle = `rgba(${g},${g},${g * .9},${r() * .3})`; c.beginPath(); c.ellipse(r() * w, r() * h, 2 + r() * 22, 2 + r() * 9, 0, 0, 7); c.fill(); } }, { repeat: true }) });
+  { const a = 13530, b = 14991, m = s => 5.25; strip(grey, a, b, s => 4.2, .03, s => 6.3, .03); strip(arrows, a, b, s => m(s) - .3, -.1, s => m(s) - .13, .92, -5); strip(grey, a, b, s => m(s) - .13, .92, s => m(s) + .13, .92); strip(arrows, a, b, s => m(s) + .13, .92, s => m(s) + .3, -.1, 5); for (let s = a; s < b; s += 12) { const p = place(s, 5.25); clear.push([p.x, p.z, 1.2]); }
+    const w = s => .5 + 2.7 * Math.min(1, Math.max(0, (s - 14196) / 74)); strip(white, 14196, 14271, s => w(s) - .09, .035, s => w(s) + .09, .035); for (let s = 14197; s < 14262; s += 2.6) strip(white, s, s + .5, w(s), .035, 3.3, .035, 4, .5); }
+  { const pale = U({ color: 0xd5d6d2, roughness: .5 }), black = U({ color: 0x17181a, roughness: .5 }), tube = (m, s, l, d, y, q) => { const p = place(s + l / 2, d); put(m, new THREE.CylinderGeometry(q, q, l + .1, 8).rotateX(Math.PI / 2).rotateY(p.yaw).translate(p.x, road.height(s, -5) + y, p.z)); }; for (let s = 14060, i = 0; s < 14540; s += 6, i++) { tube(i % 3 ? pale : black, s, 6, -7.3, .62, .1); tube(black, s, 6, -6.9, .34, .09); box(grey, .6, .42, .14, s, -7.1, -.1); } strip(grey, 14060, 14540, -6.5, .05, -6.1, -.35); strip(grey, 14060, 14540, -6.1, -.35, -5.7, .02); for (let s = 14060; s < 14540; s += 5) { const p = place(s, -7); clear.push([p.x, p.z, 1.3]); } }
+  // the netted greenhouse beside the road at the first farm: posts, net, a plastic roof, and a hedge on a low wall
+  { const net = U({ side: two, transparent: true, opacity: .62, depthWrite: false, map: tex(256, 128, (c, w, h) => { c.fillStyle = '#a79f83'; c.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { c.fillStyle = `rgba(${r() < .5 ? '70,78,48' : '200,194,170'},${r() * .2})`; c.fillRect(r() * w, r() * h, 2 + r() * 30, 1 + r() * 3); } c.fillStyle = 'rgba(190,150,130,.5)'; for (const y of [84, 96]) c.fillRect(0, y, w, 3); }, { repeat: true }) }), film = U({ side: two, roughness: .4, map: tex(256, 64, (c, w, h) => { c.fillStyle = '#ccd3d1'; c.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(${r() < .5 ? '140,150,150' : '250,252,252'},${r() * .3})`; c.fillRect(r() * w, 0, 1 + r() * 12, h); } }, { repeat: true }) }), rows = U({ color: 0x4c7a2c }), hedge = U({ side: two, alphaTest: .5, map: tex(256, 256, (c, w, h) => { for (let i = 0; i < 620; i++) { const t = r(), x = w / 2 + (r() - .5) * w * .92 * Math.sqrt(1 - t * .8), y = h - 6 - t * (h - 24), q = 5 + r() * 9, g = 62 + t * 50 + r() * 38; c.fillStyle = `rgb(${g * .62},${g},${g * .36})`; c.beginPath(); c.ellipse(x, y, q, q * .42, r() * 6.3, 0, 7); c.fill(); } }) }), F = -8.4, B = -17, H = 3.5;
+    for (const [a, b] of [[55870, 55990], [55996, 56098]]) {
+      strip(net, a, b, F, .5, F, H, 12); strip(net, a, b, B, .5, B, H, 12); strip(grey, a, b, F + 1.5, -.5, F + 1.5, .55); strip(grey, a, b, F + 1.5, .55, F + 1.3, .55); let q = null; for (let i = 0; i <= 7; i++) { const t = Math.PI * i / 7, d = (F + B) / 2 + Math.cos(t) * (F - B + .8) / 2, y = H + Math.sin(t) * 2; if (q) strip(film, a, b, q[0], q[1], d, y, 9); q = [d, y]; }
+      for (let s = a; s <= b; s += 4.8) { for (const d of [F, B]) box(steel, .11, H + .8, .11, s, d, -.8); box(steel, .07, .07, 4.8, s + 2.4, F, H - .05); box(steel, 8.6, .07, .07, s, (F + B) / 2, H - .05); } for (const d of [-10, -11.8, -13.6, -15.4]) strip(rows, a + 1, b - 1, d - .4, 1.05, d + .4, 1.15);
+      for (let s = a; s < b; s += .55) { const p = place(s, F + .7 + r() * .6), z = .8 + r() * .7; for (let k = 0; k < 2; k++) put(hedge, new THREE.PlaneGeometry(z * 1.3, z).rotateY(r() * 1.5 + k * 1.57).translate(p.x, road.height(s, -5) + .38 + z / 2, p.z)); }
+      for (let s = a - 2; s < b + 3; s += 5) { for (const d of [-8, -13, -17]) { const p = place(s, d); clear.push([p.x, p.z, 3.4]); } } } }
+  // tall thin palms on the right at the last farm
+  clear.rows ||= []; for (const [s, d, z] of [[57906, 8.2, 1.25], [57914, 9.4, .9], [57921, 7.9, 1.1], [57931, 9, 1.35], [57944, 8.4, 1], [57957, 9.6, 1.2]]) { const p = place(s, d); clear.rows.push([p.x, p.z, 3, z]); }
+  for (const [m, l] of sets.values()) cell(mergeGeometries(l.map(g => { const c = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) c.setAttribute(k, g.attributes[k]); return c; })), m, m.transparent ? 500 : 800);
 }
