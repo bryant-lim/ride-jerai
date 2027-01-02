@@ -30,6 +30,9 @@ export const AC = { in: pic('<circle cx="12" cy="8" r="4"/><path d="M4 20.500c.6
 const LAST = 10; // early adopter places left when the warning starts
 const FTP = [50, 600]; // watts that can be entered
 const VERSIONS = [ // shown in Settings, Version: newest first. Add one with each release
+  ['1.10', [['New', ['New route: Datai - Langkawi, from Kuala Muda past the harbour to the rainforest at Datai Bay', 'Ride it there and back, 53 km, or one way: Kuala Muda to Datai, or Datai to Kuala Muda']]]],
+  ['1.9', [['New', ['Genting Sempah goes on to Janda Baik: down the old Bentong road, round the villages and back up the hill', 'Four more rides there: the Janda Baik climb, the Janda Baik loop, Gombak to Janda Baik, and the whole 58 km there and back']], ['Fixed', ['The highest mountains on the horizon are back at Fraser\'s Hill and Genting Sempah']]]],
+  ['1.8', [['New', ['New route: Batu Arang, a 41 km ride from Ijok past Fruit Valley and Monkey Valley to the old coal town, in both directions', 'The long flat: 6.7 km, dead straight, as a ride of its own for tempo or a sprint']]]],
   ['1.7.2', [['New', ['My rides is now a calendar: see the days you rode and a total for each week. Choose a day to see its rides']]]],
   ['1.7.1', [['Better', ['See every route at once: the route page is wider on laptops and tablets, and shows two routes in a row on phones', 'The version number stands beside the logo on the first pages']]]],
   ['1.7', [['New', ['New route: Lojing, 77 km and about 2,310 m up from Gua Musang into the highlands, the hardest ride in Kayuh', 'Four ways to ride it: Gua Musang to Lojing (77.5 km), First half (38.7 km), Second half (38.7 km) and The Lojing climb (8.6 km)', 'Real bridges: ten of them carry you over the valleys']]]],
