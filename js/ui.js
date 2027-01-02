@@ -68,7 +68,7 @@ const NEEDS = `<h3>What you need to ride</h3>${list([
   ['Laptop or desktop', 'At least a 4-core processor and 4 GB RAM. Recommended: 8 cores and 8 GB RAM.'],
   ['Android phone or tablet', 'At least 4 GB RAM. Recommended: 6 GB or more, from the last three years.'],
   ['Browser', 'Chrome or Edge on a computer, Chrome on Android. On iPhone or iPad, use the free Bluefy browser. Safari and Firefox cannot connect to a trainer.'],
-  ['Trainer', 'A Bluetooth smart trainer. These have worked in real rides: Magene T200, Thinkrider X2, Tacx NEO 2 and 2T, Wahoo KICKR, Elite Suito and Elite Drivo 1. Others may work too.'],
+  ['Trainer', 'A Bluetooth smart trainer. These have worked in real rides: Magene T200, Thinkrider X2, Garmin Tacx NEO 2 and NEO 2T, Wahoo KICKR, Elite Suito and Elite Drivo 1. Others may work too.'],
   ['ANT+ trainer (beta)', 'Still being tested. For trainers that do not follow the hills over Bluetooth. Needs an ANT+ USB stick in a computer or an Android phone. On Windows, the stick also needs the WinUSB driver.'],
   ['Internet', 'Needed to load the game. The first visit downloads less than 10 MB.']])}
   <h3>If it lags</h3><p class="note">Open General, set Graphics quality to Low, then reload the page. Close other tabs and apps, and keep a laptop plugged in.</p>
