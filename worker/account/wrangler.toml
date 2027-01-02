@@ -2,7 +2,8 @@ name = "kayuh-account"
 main = "account.js"
 compatibility_date = "2026-12-01"
 workers_dev = false
-routes = [{ pattern = "kayuh.aidaya.my/account/*", zone_name = "aidaya.my" }]
+# The old address stays for games that were open during the move, and for the move itself (worker/move)
+routes = [{ pattern = "kayuh.app/account/*", zone_name = "kayuh.app" }, { pattern = "kayuh.aidaya.my/account/*", zone_name = "aidaya.my" }]
 
 # The client ID is public (it is in every page that shows the Google button). There is no client secret.
 [vars]

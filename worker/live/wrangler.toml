@@ -2,7 +2,8 @@ name = "kayuh-live"
 main = "live.js"
 compatibility_date = "2026-12-01"
 workers_dev = false
-routes = [{ pattern = "kayuh.aidaya.my/live", zone_name = "aidaya.my" }, { pattern = "kayuh.aidaya.my/live/ant", zone_name = "aidaya.my" }]
+# The old address stays for games that were open during the move, and for the move itself (worker/move)
+routes = [{ pattern = "kayuh.app/live", zone_name = "kayuh.app" }, { pattern = "kayuh.app/live/ant", zone_name = "kayuh.app" }, { pattern = "kayuh.aidaya.my/live", zone_name = "aidaya.my" }]
 # ANT+ is off until its network key (16 hex digits) is set as a secret: wrangler secret put ANT_KEY. It must never be written in this repo
 
 [[durable_objects.bindings]]

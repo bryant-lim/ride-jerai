@@ -1,0 +1,10 @@
+name = "kayuh-move"
+main = "move.js"
+compatibility_date = "2026-12-26"
+workers_dev = false
+# The longer patterns of the other three workers win over the first one here
+routes = [{ pattern = "kayuh.aidaya.my/*", zone_name = "aidaya.my" }, { pattern = "kayuh.app/move", zone_name = "kayuh.app" }]
+
+[vars]
+OLD = "https://kayuh.aidaya.my"
+NEW = "https://kayuh.app"

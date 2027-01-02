@@ -12,7 +12,7 @@ const MODELS = [
 export function model(name) { const s = String(name || '').replace(/[_\s]+/g, ' ').trim(), A = s.match(/^(\w+) trainer \(ANT\+\)$/); if (A || s === 'ANT+ trainer') return `${A ? A[1] : 'Other'} via ANT`; const M = MODELS.find(m => m[1].test(s)); if (!M) return 'Other'; const m = M[2] && s.match(M[2])?.[0].trim(); return `${M[0]} ${m ? m.toUpperCase() : 'other model'}`; }
 export class Live {
   constructor(app) {
-    const t = location.hostname === 'localhost' && new URLSearchParams(location.search).get('live'); this.url = location.hostname === 'kayuh.aidaya.my' ? 'wss://kayuh.aidaya.my/live' : t ? `ws://localhost:${+t}/live` : '';
+    const t = location.hostname === 'localhost' && new URLSearchParams(location.search).get('live'); this.url = location.hostname === 'kayuh.app' ? 'wss://kayuh.app/live' : t ? `ws://localhost:${+t}/live` : '';
     this.app = app; if (!this.url || get('kayuh.nocount') === '1') return; this.m = 0; this.fresh = true; this.on = false; this.race = 0; this.idle = 0; this.next = 0; this.tries = 0; this.news = []; this.told = new Set(); app.trainer.tell = r => { const n = model(app.trainer.name); if (!this.told.has(r + n)) { this.told.add(r + n); this.news.push({ k: 'trainer', n, r }); } }; /* once each while the page is open */ this.logged = 0; this.slope = ''; trace.on = () => app.ui.s.tlog !== false; this.open(); setInterval(() => this.tick(), 5000); addEventListener('pagehide', () => { this.logs(true); this.ws?.close(); }); addEventListener('pageshow', e => { if (e.persisted) this.next = 0; });
   }
   open() {

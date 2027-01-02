@@ -3,10 +3,16 @@
 Ride real roads from home on a Bluetooth smart trainer such as the Magene T200. Four routes:
 
 - **Gunung Jerai**, Kedah: 5 km of flat road, then the real 12 km climb to 1,177 m.
+- **Wang Kelian**, Perlis: from Kaki Bukit over the hill to the Thai border and back, 23.8 km and about 480 m up, or only one way.
+- **Cameron Highlands**, Perak to Pahang: 59 km and about 1,600 m up from Ipoh through Simpang Pulai to the highland farms, or only the lower or upper half.
+- **Lojing**, Kelantan: 77.5 km and about 2,310 m up from Gua Musang into the highlands, or only the first half, the second half or the last climb.
+- **Datai - Langkawi**: from Kuala Muda past the harbour to the rainforest at Datai Bay and back the same way, 53 km and about 605 m up, or one way: Kuala Muda to Datai or Datai to Kuala Muda, 26.4 km each.
+- **Batu Arang**, Selangor: 40.8 km and about 240 m up from Ijok past Fruit Valley and Monkey Valley to the old coal town, both ways round, and the 6.7 km dead-flat straight as a ride of its own.
 - **Fraser's Hill**, Selangor and Pahang: 36.6 km from Kuala Kubu Bharu, past the Selangor Dam lake and The Gap, to the clock tower.
 - **Hulu Langat Series**, Selangor and Negeri Sembilan: Bukit Hantu, Genting Perez, Kongkoi, Chennah and back. 11 rides on two roads:
   - **Hantu – Perez – Kongkoi**: 37 km of rolling rainforest road from Batu 14 Hulu Langat over Bukit Hantu and Genting Perez to Kampung Kongkoi, one way, the other way, or one climb.
   - **Kongkoi – Chennah – Perez**: from Kampung Kongkoi to Kampung Chennah, round through Kampung Puom to Kongkoi again (27 km), then 13 km over the hills to Genting Perez.
+- **Genting Sempah**, Selangor: the old Jalan Gombak through the forest, 15.4 km and 495 m up from Hospital Orang Asli to the overhead bridge, or only the steepest last 3.6 km. The road then goes on to **Janda Baik**, Pahang: down the old Bentong road, round the villages and back over the pass, 58.5 km and 954 m up in all, or the climb, the loop or the way there as rides of their own.
 - **Dragon Back**, Selangor: a 19.4 km loop round Bukit Cerakah from Puncak Alam, or only the 5.3 km of short, steep hills in the middle. Both can be ridden in reverse.
 - **Putrajaya**: a 27.1 km loop on wide town roads through Cyberjaya and Putrajaya, past Putrajaya Lake and over Bukit Bangang, or an easy recovery ride on the gentle first 15 km.
 - **Sekinchan**: a flat 21.6 km ride from the beach through the paddy fields and back to the sea, or only the 16 km paddy loop.
@@ -17,7 +23,9 @@ Based on [Lumba Jerai](https://github.com/bryant-lim/lumba-jerai), a driving gam
 
 ## Riding with a trainer
 
-1. Open the page in Chrome or Edge on a computer, or Chrome on Android. Safari and Firefox have no Web Bluetooth. On iPhone or iPad, use the free [Bluefy](https://apps.apple.com/app/id1492822055) browser (tested with the Magene T200).
+1. Open the page in Chrome or Edge on a computer, or Chrome on Android. Safari and Firefox have no Web Bluetooth. On iPhone or iPad, use the free [Bluefy](https://apps.apple.com/app/id1492822055) browser (tested with the Magene T200 and Elite Suito).
+
+   Trainers that have worked in real rides: Magene T200, Thinkrider X2, Tacx NEO 2 and 2T, Wahoo KICKR, Elite Suito and Elite Drivo 1.
 2. Close other apps that use the trainer (Zwift, OneLap, Magene Utility). Turn the pedals to wake it.
 3. The first screen asks for your trainer: tap **Connect** beside **Smart trainer** and pick it, or skip. Do not pair it in the system's Bluetooth settings. Then choose the route and the ride.
 4. **Sensors** are optional: heart rate, cadence and a power meter, over Bluetooth. ANT+ sensors are not supported. A cadence sensor or power meter replaces the trainer's own reading. If it drops out, the trainer's reading is used until it is back. A power meter also works without a trainer, but then nothing changes the resistance. The riding panel always shows heart rate, with a dash until a strap is heard.
@@ -46,17 +54,31 @@ Your watts, weight and the slope set the speed. The trainer gets the slope of th
 
 **Full ride** starts 5 km north of the climb. It follows the line of Federal Route 1 from OpenStreetMap, at 6 to 12 m above sea level until the last 500 m, which rise to the foot of the climb at 21 m. The heights are smoothed elevation data. The road surface, its two-lane width, the trees and the street lamps there are made up, not surveyed. **Full climb** starts at the foot of the mountain.
 
-**Fraser's Hill** is the road from Kuala Kubu Bharu past the Selangor Dam lake and The Gap to the clock tower (Federal Routes 55 and 56 from OpenStreetMap), 36.6 km with 1,124 m of climbing. Heights are those recorded on a real ride; a survey puts the hilltop about 70 m higher. 20 Strava segments are timed on it. The lake outline and buildings near the road are from OpenStreetMap, the hills from the AWS terrain tiles. The clock tower stands in its real place, but its look follows a photo, not measurements.
+**Fraser's Hill** is the road from Kuala Kubu Bharu past the Selangor Dam lake and The Gap to the clock tower (Federal Routes 55 and 56 from OpenStreetMap), 36.6 km with 1,145 m of climbing. Heights are from a bike computer's own file of a ride up and down it; a survey puts the hilltop about 70 m higher. 5 climbs are timed on the way. The lake outline and buildings near the road are from OpenStreetMap, the hills from the AWS terrain tiles. The clock tower stands in its real place, but its look follows a photo, not measurements.
 
-**Dragon Back** is a closed loop, ridden anticlockwise, or clockwise in reverse: Persiaran Mokhtar Dahari (B49), Jalan Bukit Cerakah (1210 and B1), Jalan Bukit Cerakah 2, Jalan Paip and back up Persiaran Mokhtar Dahari, on the line from OpenStreetMap. The full loop climbs 217 m either way, and the Dragon Back stretch 97 m, or 99 m in reverse. Heights are those recorded on a real ride, with the 3.8 m its altimeter drifted over the loop taken out and its 7 s delay corrected, which a second ride the other way round and survey data both show; the height above sea level is matched to survey data and may be a few metres off. 16 Strava segments are timed on it, 8 each way. The start and finish lines are 130 m apart. Where the real road has two carriageways the game shows one two-lane road, and most buildings of the towns are not there.
+**Dragon Back** is a closed loop, ridden anticlockwise, or clockwise in reverse: Persiaran Mokhtar Dahari (B49), Jalan Bukit Cerakah (1210 and B1), Jalan Bukit Cerakah 2, Jalan Paip and back up Persiaran Mokhtar Dahari, on the line from OpenStreetMap. The full loop climbs 219 m either way, and the Dragon Back stretch 99 m, or 100 m in reverse. Heights are from a bike computer's own file of a real ride, with the drift of its altimeter over the loop taken out and its 6 s delay corrected; the height above sea level is matched to survey data and may be a few metres off. 10 climbs are timed on the way, 5 in each direction. The start and finish lines are 130 m apart. Where the real road has two carriageways the game shows one two-lane road, and most buildings of the towns are not there.
 
-**Putrajaya** is a closed loop, ridden one way: Persiaran APEC, Persiaran Multimedia, Persiaran Tasik and Persiaran Rimba Permai in Cyberjaya, a short piece of the Damansara–Puchong Highway, then Persiaran Selatan, Persiaran Timur and Persiaran Utara round Putrajaya, on the lines from OpenStreetMap. The full loop climbs 233 m and the first 15 km 92 m; the top is Bukit Bangang at 77 m. Heights are those recorded on a real ride. A made-up bend joins the end of the loop to its start. The lake outline and buildings near the road are from OpenStreetMap, the hills from the AWS terrain tiles; where a building's height is not mapped it is a guess from its kind and size. The other carriageway, the flyovers and the raised railway with its station are from OpenStreetMap too. The heights of two apartment blocks near km 18.6 are judged from photos, and so is the look of the kerbs, palms, hedges, lamps and the convention centre on its hill; where no photo was at hand, Persiaran Timur and Persiaran Utara are taken to look like Bukit Bangang. 16 Strava segments are timed on it.
+**Putrajaya** is a closed loop, ridden one way: Persiaran APEC, Persiaran Multimedia, Persiaran Tasik and Persiaran Rimba Permai in Cyberjaya, a short piece of the Damansara–Puchong Highway, then Persiaran Selatan, Persiaran Timur and Persiaran Utara round Putrajaya, on the lines from OpenStreetMap. The full loop climbs 224 m and the first 15 km 90 m; the top is Bukit Bangang at 75 m. Heights to km 17 are from a bike computer's own file of a real ride, its slow drift set right with the Copernicus survey; after that its altimeter failed, so they are from the survey alone, smoothed, and short hills there may be a little gentler than the real ones. A made-up bend joins the end of the loop to its start. The lake outline and buildings near the road are from OpenStreetMap, the hills from the AWS terrain tiles; where a building's height is not mapped it is a guess from its kind and size. The other carriageway, the flyovers and the raised railway with its station are from OpenStreetMap too. The heights of two apartment blocks near km 18.6 are judged from photos, and so is the look of the kerbs, palms, hedges, lamps and the convention centre on its hill; where no photo was at hand, Persiaran Timur and Persiaran Utara are taken to look like Bukit Bangang. 6 climbs are timed on it.
+
+**Wang Kelian** follows roads R13 and R15 from Kaki Bukit to the border, and comes back over the same road. The line and the buildings are from OpenStreetMap. Heights are blended from the Copernicus and SRTM surveys and a course file, with slopes over 16 % shaved off. The police station, the top of the climb, the petrol station, the park entrance and the border post are drawn by the game.
+
+**Cameron Highlands** follows the road from Ipoh to Blue Valley (roads 1 and 185). The line, the other carriageway, the buildings and the rock shed are from OpenStreetMap. Heights are blended from the Copernicus and SRTM surveys and two course files, and slopes over 11 % left by survey bumps are shaved off. The greenhouses are placed by the game.
+
+**Lojing** follows road 185 from its junction near Kuala Betis, and the old road through Lojing town on the last climb. The line, the other carriageway and the bridges are from OpenStreetMap. Heights are blended from the Copernicus and SRTM surveys and a course file: bridges run level from bank to bank, and slopes over 12 % are shaved off. The start, the house at Pos Blau, the farms and the finish are drawn by the game.
+
+**Datai - Langkawi** follows Routes 115, 114, 113 and 161 in Langkawi. The line, the bridges, the rock tunnel at Temurun and the map buildings are from OpenStreetMap; the ground is from open height surveys, and the road heights were checked against measured rides. The places beside the road were built after photos, without any brand, hotel or company name.
+
+**Batu Arang** starts on Route 54 in Ijok, turns round at the traffic lights, and follows Jalan Saga, the roads through Bestari Jaya and B111 to the main road again. The reverse ride ends where the long flat ends, because the last 5 km would be against the traffic. The line, the buildings and the second carriageway are from OpenStreetMap. Heights are from two bike computers and the Copernicus survey. The shops, petrol stations, temples, the mosque fence, the roundabout and the creepers are drawn by the game, with general words on the signs.
+
+**Genting Sempah** follows Jalan Gombak (road 68) from just before Hospital Orang Asli Gombak to the top of the pass. The line, the buildings and the two bridges over the road are from OpenStreetMap, checked against a real ride. Heights are from a bike computer's own file of a ride up and back down, averaged over the two ways with the altimeter's drift and its 6 s delay taken out; the level comes from survey data at the hospital. The hills are from the AWS terrain tiles. At the top the uphill lane is used, and the finish is at the first overhead bridge. The Karak Highway runs through its tunnel under the top, so it is not drawn. The start and the top follow photos of the place: the hospital's brick wall, the shop row, the yellow bars, the lay-by under the first bridge and the low second bridge. The forest road has the white lines, grass edges and steel rails seen there; the hairpin has its old mossy wall, and the turning to the temple its open lay-by with blank boards. The hospital wards, the canopy, the tables and the parked bikes are made up, without any names of firms or logos.
+
+**Janda Baik** continues that road past the roundabout and R&R, down the old Bentong road and round the village loop. The line and the buildings are from OpenStreetMap and the heights from the AWS terrain tiles and the Copernicus survey, because the heights in the ride file were too noisy. On the way home the ride uses the same carriageway at the top of the pass; the real one is about 30 m beside it. The roundabout, the arch, the gate at Tanarimba, the surau, the police post, the eating place at the bend, the mosque and the river bridge follow photos, without company signs or phone numbers.
 
 **Sekinchan** starts at the wishing tree on Pantai Redang, goes through Bagan Sekinchan and the town, round a loop in the rice fields (Jalan Tali Air 5, Ban 3, the main canal, Parit 4, Parit 5 and Tali Air 4) and home by the same road. Roads, buildings, water channels, orchards and the coast are from OpenStreetMap. The land there is almost level, so heights are set, not measured: about 2 m above the sea, with small humps where the road crosses a channel. How things look (the timber house, the temple gate, the aeroplane, the wishing tree) follows the real places but was modelled for the game, without any names or logos.
 
-**Hantu – Perez – Kongkoi** follows the road's line from OpenStreetMap (B116, B19, B32 and N32), at heights recorded on a real ride. 20 Strava segments on it, in both directions, are timed as you ride: the time runs on screen, and the summary lists them. Best times stay in this browser. They are placed to within about 100 m and nothing is entered on Strava's leaderboards. Buildings near the road are from OpenStreetMap; trees, lamps, arches and road surface are made up. Changing route keeps the trainer connected.
+**Hantu – Perez – Kongkoi** follows the road's line from OpenStreetMap (B116, B19, B32 and N32). Heights are from a bike computer's own files of two rides, joined at km 15.5: one for the first part, and one that went over Genting Perez both ways for the rest. Its 6 s delay is corrected, and the height above sea level is set from survey data at the villages, so it may be a few metres off. 10 climbs on it, in both directions, are timed as you ride: the time runs on screen, and the summary lists them. They are Kayuh's own, found from the shape of the road and named after the places there, not Strava segments. Best times stay in this browser, or in your account if you sign in. Buildings near the road are from OpenStreetMap; trees, lamps, arches and road surface are made up. Changing route keeps the trainer connected.
 
-**Kongkoi – Chennah – Perez** is made the same way (N25, N32 and the kampung road between them), with 15 Strava segments. Its last 13 km are the same road as Perez to Kongkoi on the route above.
+**Kongkoi – Chennah – Perez** is made the same way (N25, N32 and the kampung road between them), with 10 timed climbs. Its last 13 km are the same road as Perez to Kongkoi on the route above.
 
 Each route is one entry in `js/routes.js` with two data files: the road, and the ground around it.
 
@@ -111,7 +133,7 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 
 Riders can sign in with the person icon in the top bar of the first screens, or carry on as a guest. Signed in, their settings, best times and last 300 rides follow them to any device. Guests keep everything in their own browser. The server is `worker/account/account.js`, a Cloudflare Worker with a D1 database. Until it is set up, the game shows no sign-in.
 
-1. **Google:** in the OAuth client (type *Web application*), add `https://kayuh.aidaya.my` under *Authorized JavaScript origins*. No redirect address and no client secret are needed.
+1. **Google:** in the OAuth client (type *Web application*), add `https://kayuh.app` under *Authorized JavaScript origins*. No redirect address and no client secret are needed.
 2. **Cloudflare:** put the client ID (public) in `worker/account/wrangler.toml`. Then, in the `worker/account` folder:
 
    ```bash
@@ -124,16 +146,20 @@ Riders can sign in with the person icon in the top bar of the first screens, or 
 
 No email address is stored. A rider can delete everything online in **Settings**, **My profile**.
 
+## The old address
+
+Kayuh moved from `kayuh.aidaya.my` to `kayuh.app` in version 1.4.1. `worker/move` answers at the old address: it carries the rides and settings a browser kept there to the new address and sends the rider on, invite links included. Deploy it with `npx wrangler deploy` in `worker/move`. The DNS record of the old address must stay, proxied.
+
 ## Visitor numbers (private)
 
 `visitors.html` shows who is here and riding now, and visits, rides, riding time, routes, rooms, group rides, devices and trainer models per day. Only the account named as `OWNER` in `worker/account/wrangler.toml` can open the numbers; signed in, it also gets a link in **Settings**, **My profile**. The game (`js/live.js`) tells a small Cloudflare Worker, `worker/live/live.js`, that it is open. That Worker keeps only sums: no names, no IDs, no addresses. Deploy `worker/live` first, then `worker/account`, each with `npx wrangler deploy`.
 
 ## Automatic upload to Strava
 
-The game works without this. To turn it on, set up the small server in `worker/` once. It keeps the app's secret out of the public page and stores nothing itself.
+The game works without this. To turn it on, set up the small server in `worker/` once. It keeps the app's secret out of the public page. The rider's Strava access stays in an encrypted cookie in their browser.
 
-1. **Strava:** create an app at [strava.com/settings/api](https://www.strava.com/settings/api). Set *Authorization Callback Domain* to `kayuh.aidaya.my`. Strava asks for a paid subscription to use its API, and a new app may only let its owner connect at first.
-2. **Cloudflare:** `kayuh.aidaya.my` must be proxied (orange cloud). Then, in the `worker` folder:
+1. **Strava:** create an app at [strava.com/settings/api](https://www.strava.com/settings/api). Set *Authorization Callback Domain* to `kayuh.app`. Strava asks for a paid subscription to use its API, and a new app may only let its owner connect at first.
+2. **Cloudflare:** `kayuh.app` must be proxied (orange cloud). Then, in the `worker` folder:
 
    ```bash
    npx wrangler login
@@ -149,12 +175,15 @@ The game works without this. To turn it on, set up the small server in `worker/`
    ```
 3. **Connect with Strava** appears in the **My profile** tab of Settings for everyone. Strava limits how many riders an app may connect; the **i** beside it says so and explains how to upload the ride file by hand.
 
+**Webhook:** once a day (the cron in `worker/wrangler.toml`) the server makes sure Strava's webhook points at it, and creates it if it is missing. Strava then tells it when a rider removes Kayuh on Strava's side. It notes a scrambled rider number in the table `strava_left`, and that rider's next visit deletes the cookie. News about activities is ignored. An upload is checked on at most 7 times, further and further apart.
+
 Never put the client secret in a file in this repository.
 
 ## Credits
 
 - Road and buildings: © OpenStreetMap contributors, via Overture Maps
 - Elevation: Mapzen terrain tiles (SRTM)
+- Road heights on part of Putrajaya: Copernicus DEM GLO-30. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved
 - Weather: Open-Meteo
 
 Unofficial fan project, not affiliated with Magene or Strava.
