@@ -187,3 +187,7 @@ Never put the client secret in a file in this repository.
 - Weather: Open-Meteo
 
 Unofficial fan project, not affiliated with Magene or Strava.
+
+## Copyright
+
+© 2026-2027 Bryant Lim. All rights reserved. This is not an open source project. See [LICENSE](LICENSE), which also lists the third-party parts that keep their own licences.

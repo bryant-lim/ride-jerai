@@ -1,0 +1,25 @@
+Copyright (c) 2026-2027 Bryant Lim. All rights reserved.
+
+This repository is public so that the game can be hosted and its code can be
+read. It is not open source.
+
+Playing Kayuh in a browser is free and is covered by the Terms of Service
+(terms.html).
+
+Without written permission from the copyright holder, you may not copy, modify,
+distribute, sell or host Kayuh, or any part of it, or use it to make another
+product. This covers the code, design, route models, pictures, audio, and the
+Kayuh name and logo. Viewing and forking this repository on GitHub, as GitHub's
+own terms allow, needs no permission.
+
+Third-party material is not covered by this notice and stays under its own
+licence. This includes:
+
+- three.js and PeerJS (MIT License)
+- Figtree font (SIL Open Font License 1.1)
+- Map data (c) OpenStreetMap contributors, Open Database License (ODbL) 1.0,
+  including the map data inside the route files
+- Elevation data: Copernicus DEM, SRTM and Mapzen terrain tiles, as credited
+  in README.md
+
+To ask for permission: support@kayuh.app
