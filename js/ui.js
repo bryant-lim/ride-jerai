@@ -45,7 +45,7 @@ const VERSIONS = [ // shown in Settings, Version: newest first. Add one with eac
   ['1.2', [['New', ['New route: Putrajaya, 27 km on wide town roads, past Putrajaya Lake and over Bukit Bangang', 'Two ways to ride it: Tempo loop (27.1 km) and Easy recovery (15 km)']]]],
   ['1.1.6', [['New', ['A warning on the first screen when only 10 early adopter places are left, with the distance you still need to ride']]]],
   ['1.1.5', [['New', ['Early adopter badge: for the first 100 riders who sign in and ride at least 10 km, with your own number. See it in Settings, My profile', 'A gold honeycomb jersey for early adopters. Wear it if you like: choose it under Jersey in My profile']]]],
-  ['1.1.4', [['New', ['Hills on the first Elite Drivo. This is a first test: tell us if climbs feel too light or too heavy']]]],
+  ['1.1.4', [['New', ['Hills on the Elite Drivo 1. This is a first test: tell us if climbs feel too light or too heavy']]]],
   ['1.1.3', [['New', ['Ride screen size: normal, large or extra large. Change it in Settings, General, or with the Size button while you ride']], ['Fixed', ['Free roam shows your elapsed time while you ride', 'Saved ride files now include calories']]]],
   ['1.1.2', [['New', ['Group ride invites on iPhone and iPad: copy the link for Bluefy with one tap']]]],
   ['1.1.1', [['New', ['Ride on iPhone and iPad with the free Bluefy browser']], ['Fixed', ['Phones: the photo no longer shows through the first pages']]]],
@@ -64,7 +64,7 @@ const NEEDS = `<h3>What you need to ride</h3>${list([
   ['Laptop or desktop', 'At least a 4-core processor and 4 GB RAM. Recommended: 8 cores and 8 GB RAM.'],
   ['Android phone or tablet', 'At least 4 GB RAM. Recommended: 6 GB or more, from the last three years.'],
   ['Browser', 'Chrome or Edge on a computer, Chrome on Android. On iPhone or iPad, use the free Bluefy browser. Safari and Firefox cannot connect to a trainer.'],
-  ['Trainer', 'A Bluetooth smart trainer. These have worked in real rides: Magene T200, Thinkrider X2, Tacx NEO 2 and 2T, Wahoo KICKR, Elite Suito and the first Elite Drivo. Others may work too.'],
+  ['Trainer', 'A Bluetooth smart trainer. These have worked in real rides: Magene T200, Thinkrider X2, Tacx NEO 2 and 2T, Wahoo KICKR, Elite Suito and Elite Drivo 1. Others may work too.'],
   ['Internet', 'Needed to load the game. The first visit downloads less than 10 MB.']])}
   <h3>If it lags</h3><p class="note">Open General, set Graphics quality to Low, then reload the page. Close other tabs and apps, and keep a laptop plugged in.</p>
   <p class="note">Hosting a group ride needs a bit more. It is explained on the Group ride page.</p><p class="note">These are estimates, not yet tested on every device.</p><p class="note">Some road heights: Copernicus DEM, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</p><p class="note">Road and buildings: OpenStreetMap contributors, via Overture Maps. Elevation: Mapzen terrain tiles (SRTM). Weather: Open-Meteo. Unofficial fan project, not affiliated with Magene or Strava.</p><p class="lg"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a><a href="terms.html" target="_blank" rel="noopener">Terms of service</a></p>`;
