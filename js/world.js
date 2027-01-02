@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, smooth, i16, noise, fbm, hash2, rng, tex } from './util.js';
 import { G } from './atmos.js';
 import { DOWN_END, past, view, oneWay } from './routes.js';
-import { cameronFinish, cameronRoad, clockTower, highFarms, hospital, lake, lakeMask, rockShed, sempahBends, sempahTop, kakiBukit, viewPoint, wangKelian, statePark, borderPost, roadBridges, lojingStart, posBlau, lojingRoad, posBrooke, restStop, lojingTown, lojingMosque, oldRoad, blueValley, lojingFinish, fruitValley, batuTown, batuRoad, ijokShops, uTurn, fernBank, ijokLights, ijokTown, bestariJaya, batuPlaces, sempahIsland, jandaArch, jandaPines, jandaSurau, jandaPost, jandaWarung, jandaMosque, jandaRiver } from './sights.js';
+import { cameronFinish, cameronRoad, clockTower, highFarms, hospital, lake, lakeMask, water, kualaMuda, kualaTeriang, telagaHarbour, dataiTurns, dataiRoad, temurunTunnel, rockShed, sempahBends, sempahTop, kakiBukit, viewPoint, wangKelian, statePark, borderPost, roadBridges, lojingStart, posBlau, lojingRoad, posBrooke, restStop, lojingTown, lojingMosque, oldRoad, blueValley, lojingFinish, fruitValley, batuTown, batuRoad, ijokShops, uTurn, fernBank, ijokLights, ijokTown, bestariJaya, batuPlaces, sempahIsland, jandaArch, jandaPines, jandaSurau, jandaPost, jandaWarung, jandaMosque, jandaRiver } from './sights.js';
 import { HALF, buildTown, dual, flyovers, otherSide } from './town.js';
 import { FARM_GLSL, Rice, buildFarm, farmRoad, ground, half, landUse } from './farm.js';
 
@@ -95,7 +95,7 @@ export class Road {
 
 export class Terrain {
   constructor(data, road, scene, q) {
-    this.road = road; this.scene = scene; this.q = q; this.wet = road.water ? lakeMask(road.water) : null; this.N = data.map(t => ({ ...t, h: i16(t.b64, t.scale), b64: 0 })); this.nodes = new Map(); this.queue = []; this.group = new THREE.Group(); scene.add(this.group);
+    this.road = road; this.scene = scene; this.q = q; this.wet = road.water ? lakeMask(road.water) : road.R.sea ? (x, z) => this.dem(x, z) < .8 : null; this.N = data.map(t => ({ ...t, h: i16(t.b64, t.scale), b64: 0 })); this.nodes = new Map(); this.queue = []; this.group = new THREE.Group(); scene.add(this.group);
     this.cells = q.cells; this.base = 64; this.levels = 7; this.makeMaterial(); this.makeFar(); this.makeIndex(); this.t = {};
   }
   grid(g, x, z) {
@@ -223,7 +223,7 @@ export function buildRoad(road, ter, scene, q, atmos) {
       float x=vR.x, sm=vR.y, hw=vR.z, one=smoothstep(1.3,1.7,vR.w), vil=clamp(vR.w,0.,1.), rur=smoothstep(-.3,-.7,vR.w), two=smoothstep(-2.3,-2.7,vR.w), dash=smoothstep(-1.3,-1.7,vR.w)*(1.-two), old=smoothstep(-4.3,-4.7,vR.w), bare=smoothstep(-3.3,-3.7,vR.w)*(1.-old); float dc=length(vW-cameraPosition);
       vec4 n1=texture2D(uNoise,vW.xz*.09), n2=texture2D(uNoise,vW.xz*.9), n3=${city ? 'mix(texture2D(uNoise,vW.xz*4.3),texture2D(uNoise,mat2(.8,.6,-.6,.8)*vW.xz*2.63),.55)' : 'texture2D(uNoise,vW.xz*4.3)'}, n4=texture2D(uNoise,vec2(x*.12,sm*.011));
       vec3 col=mix(vec3(.070,.071,.078),vec3(.125,.123,.128),n1.r*.6+n4.r*.5)${farm ? '*vec3(2.3,2.1,1.74)' : city ? '*mix(vec3(2.05,1.93,1.70),vec3(2.95,2.62,2.12),smoothstep(5.,7.,hw))' : ''}; /* the ring road is paler still */ col*=mix(${city ? '.9,1.1' : '.72,1.28'},n3.b*(1.-smoothstep(12.,60.,dc))+.5*smoothstep(12.,60.,dc));
-      col*=mix(1.,1.75,old); float tr=exp(-pow((abs(abs(x)-1.6)-.72)/.26,2.)); col*=mix(1.,.86,tr); float oil=exp(-pow((abs(x)-1.6)/.22,2.)); col*=mix(1.,.90,oil*n1.g);
+      col*=mix(1.,1.75,old);${road.R.concrete ? ` float cnc=step(${road.R.concrete[0]}.,sm)*step(sm,${road.R.concrete[1]}.); col=mix(col,mix(vec3(.34,.335,.315),vec3(.47,.46,.43),n1.r*.55+n3.b*.45)*(1.-.35*smoothstep(.03,.0,abs(fract(sm/12.)-.5)*12.-5.94)),cnc*.92);` : ''} float tr=exp(-pow((abs(abs(x)-1.6)-.72)/.26,2.)); col*=mix(1.,.86,tr); float oil=exp(-pow((abs(x)-1.6)/.22,2.)); col*=mix(1.,.90,oil*n1.g);
       float patchy=${city ? '(1.-smoothstep(5.,7.,hw))*' : ''}smoothstep(.70,.72,texture2D(uNoise,floor(vec2(x*.55,sm*.12))*.173).r); col=mix(col,col*${city ? '.9' : '.70'},patchy*.8);
       float cr=abs(texture2D(uNoise,vW.xz*.16).g-.5); cr=min(cr,abs(texture2D(uNoise,vW.zx*.21+.4).r-.5)*1.3); float crack=smoothstep(.012,.0,cr)*smoothstep(.5,.68,n1.b*.0+n1.g)*(1.-smoothstep(15.,45.,dc)); col*=1.-crack*${city ? '.14' : '.6'};
       float fw=max(fwidth(x),.004); float ax=abs(x);
@@ -271,6 +271,7 @@ export function buildRoad(road, ter, scene, q, atmos) {
   if (farm) farmRoad(road, ter, group, asphalt, atmos);
   for (const m of group.children) m.geometry.computeBoundingSphere();
   if (road.water) { const w = lake(road.water, atmos, farm ? 0x4d6358 : undefined); mats.water = w.material; group.add(w); }
+  if (road.R.sea) { const g = new THREE.PlaneGeometry(44000, 44000).rotateX(-Math.PI / 2), w = new THREE.Mesh(g, water(atmos, 0x1f6a70)); w.position.y = road.R.sea; w.receiveShadow = true; g.computeBoundingSphere(); mats.water = w.material; group.add(w); } // the open sea
   return { mats, group, cull(x, z) { for (const m of group.children) { const b = m.geometry.boundingSphere; m.visible = Math.hypot(b.center.x - x, b.center.z - z) - b.radius < 5200; } } };
 }
 
@@ -334,7 +335,7 @@ export function buildProps(road, ter, scene, q) {
     const need = wd + Math.min(w, l) / 2 + 1.4; if (Math.abs(q1.d) < need) continue; if (Rt.city && (!offRoad(x, z, w, l, a) || q1.d > 0 && dual(road, q1.s) && q1.d - Math.min(w, l) / 2 < dual(road, q1.s) + HALF + 2)) continue; house(x, z, w, l, a, tall || (w * l > 300 ? 6.4 : 3.4 + r() * .8), town ? ['#cbbfa6', '#d8cfba', '#b9b09c'][r() * 3 | 0] : up2 ? '#ece6d8' : wc[r() * 6 | 0], town ? ['#54413a', '#45403f', '#5e463c', '#8a3f30'][r() * 4 | 0] : up2 ? '#a34a32' : rc[r() * 5 | 0]); }
   // Fraser's Hill clock tower, in the middle of its square
   let tower = null; if (Rt.id === 'fraser') { const p = place(36735, -6.4); tower = clockTower(); tower.group.position.set(p.x, road.height(36735, -6.4), p.z); tower.group.rotation.y = p.yaw; grp.add(tower.group); clear.push([p.x, p.z, 17]); }
-  for (const f of [Rt.shed && rockShed, Rt.id === 'cameron' && cameronFinish, Rt.id === 'cameron' && cameronRoad, Rt.farms && highFarms, Rt.id === 'perlis' && kakiBukit, Rt.id === 'perlis' && viewPoint, Rt.id === 'perlis' && wangKelian, Rt.id === 'perlis' && statePark, Rt.id === 'perlis' && borderPost, Rt.bridges && roadBridges, ...(Rt.id === 'lojing' ? [lojingStart, posBlau, lojingRoad, posBrooke, restStop, lojingTown, lojingMosque, oldRoad, blueValley, lojingFinish] : []), ...(Rt.id === 'batu' ? [fruitValley, batuTown, batuRoad, ijokShops, uTurn, fernBank, ijokLights, ijokTown, bestariJaya, batuPlaces] : [])]) if (f) f(road, ter, place, (g, m, far = 900) => { g.computeBoundingSphere(); const e = new THREE.Mesh(g, m); e.castShadow = e.receiveShadow = true; return cell(e, g.boundingSphere, far); }, clear);
+  for (const f of [Rt.id === 'datai' && kualaMuda, Rt.id === 'datai' && kualaTeriang, Rt.id === 'datai' && telagaHarbour, Rt.id === 'datai' && dataiTurns, Rt.id === 'datai' && dataiRoad, Rt.id === 'datai' && temurunTunnel, Rt.shed && rockShed, Rt.id === 'cameron' && cameronFinish, Rt.id === 'cameron' && cameronRoad, Rt.farms && highFarms, Rt.id === 'perlis' && kakiBukit, Rt.id === 'perlis' && viewPoint, Rt.id === 'perlis' && wangKelian, Rt.id === 'perlis' && statePark, Rt.id === 'perlis' && borderPost, Rt.bridges && roadBridges, ...(Rt.id === 'lojing' ? [lojingStart, posBlau, lojingRoad, posBrooke, restStop, lojingTown, lojingMosque, oldRoad, blueValley, lojingFinish] : []), ...(Rt.id === 'batu' ? [fruitValley, batuTown, batuRoad, ijokShops, uTurn, fernBank, ijokLights, ijokTown, bestariJaya, batuPlaces] : [])]) if (f) f(road, ter, place, (g, m, far = 900) => { g.computeBoundingSphere(); const e = new THREE.Mesh(g, m); e.castShadow = e.receiveShadow = true; return cell(e, g.boundingSphere, far); }, clear);
   if (Rt.id === 'sempah') for (const f of [sempahIsland, jandaArch, jandaPines, jandaSurau, jandaPost, jandaWarung, jandaMosque, jandaRiver]) f(road, ter, place, (g, m, far = 900) => { g.computeBoundingSphere(); const e = new THREE.Mesh(g, m); e.castShadow = e.receiveShadow = true; return cell(e, g.boundingSphere, far); }, clear);
   if (Rt.id === 'sempah') for (const f of [hospital, sempahBends, sempahTop]) f(road, ter, place, house, (g, m, far = 900) => { g.computeBoundingSphere(); const e = new THREE.Mesh(g, m); e.castShadow = e.receiveShadow = true; return cell(e, g.boundingSphere, far); }, clear);
   // Forestry museum: dark timber house behind a plum wall and mint planters, as in the footage
