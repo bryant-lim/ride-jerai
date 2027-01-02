@@ -30,6 +30,7 @@ export const AC = { in: pic('<circle cx="12" cy="8" r="4"/><path d="M4 20.500c.6
 const LAST = 10; // early adopter places left when the warning starts
 const FTP = [50, 600]; // watts that can be entered
 const VERSIONS = [ // shown in Settings, Version: newest first. Add one with each release
+  ['1.6', [['New', ['New route: Wang Kelian, Perlis. From Kaki Bukit over the steep hill to the Thai border, and back over it again', 'Three ways to ride it: There and back, Kaki Bukit to Wang Kelian, or Wang Kelian to Kaki Bukit', 'There and back is one ride: you turn around at the border and come home without stopping']]]],
   ['1.5', [['New', ['New route: Cameron Highlands, 59 km and about 1,600 m up from Ipoh to the highland farms, the longest ride in Kayuh', 'Three ways to ride it: Full climb (59 km), Lower half (29.9 km) and Upper half (29.1 km)', 'Look out for the limestone hills near Ipoh, the quarry climb, the Gunung Pass rock shed and the greenhouses at the top']]]],
   ['1.4.1', [['New address', ['Kayuh is now at kayuh.app. The old address brings you here, with the rides and settings saved in your browser', 'Sign in, connect Strava and pair your trainer once more, because browsers keep these for each address']], ['Improved', ['The list of trainers that work now has six, with the Elite Suito as the newest']]]],
   ['1.4', [['New', ['New route: Genting Sempah, the forest climb from Hospital Orang Asli up to the overhead bridge', 'Two ways to ride it: the full climb (15.4 km, 495 m up) and the Last 3.6 km']]]],

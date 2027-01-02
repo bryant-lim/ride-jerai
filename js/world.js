@@ -5,30 +5,39 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, smooth, i16, noise, fbm, hash2, rng, tex } from './util.js';
 import { G } from './atmos.js';
 import { DOWN_END, past, view, oneWay } from './routes.js';
-import { cameronFinish, cameronRoad, clockTower, highFarms, hospital, lake, lakeMask, rockShed, sempahBends, sempahTop } from './sights.js';
+import { cameronFinish, cameronRoad, clockTower, highFarms, hospital, lake, lakeMask, rockShed, sempahBends, sempahTop, kakiBukit, viewPoint, wangKelian, statePark, borderPost } from './sights.js';
 import { HALF, buildTown, dual, flyovers, otherSide } from './town.js';
 import { FARM_GLSL, Rice, buildFarm, farmRoad, ground, half, landUse } from './farm.js';
 
 export const LIFT = .02;
 const REAR = -.48, FRONT = .52; // metres from the middle of a bike to its axles
 export class Road {
-  constructor(d, R) { // R: this road's entry in routes.js
+  constructor(d, R, land = false) { // R: this road's entry in routes.js; land: only the road that lies on the ground, without the ride back
     const run = ([o, b]) => { const D = i16(b, 1), A = new Float32Array(D.length + 1); let v = Math.round(o * 100); A[0] = v / 100; for (let i = 0; i < D.length; i++) A[i + 1] = (v += D[i]) / 100; return A; }; // a wide road comes as steps in centimetres
     this.R = R; this.step = d.step; this.n = d.n; this.X = d.dx ? run(d.dx) : i16(d.x, 8); this.Z = d.dz ? run(d.dz) : i16(d.z, 8); this.Y = i16(d.y, d.yk || 20); this.len = (d.n - 1) * d.step; this.buildings = d.b; this.water = d.water; this.dual = d.dual; this.rail = d.rail; this.stn = d.stn; this.over = d.over; this.lanes = d.lanes; this.twin = d.twin || 1e9; /* from here on it runs back over its own first stretch */ this.use = d.use ? landUse(d.use) : null; this.s0 = 0; this.lat0 = d.lat0; this.lon0 = d.lon0; this.mlat = d.mlat;
     // the flat approach along Federal Route 1. Distances still count from the foot of the mountain, so here they are negative, down to s0
     if (d.pre) { const p = d.pre, join = (a, k, o, b) => { const A = i16(a, k), R = new Float32Array(A.length + b.length); for (let i = 0; i < A.length; i++) R[i] = A[i] + o; R.set(b, A.length); return R; }; this.X = join(p.x, 8, p.ox, this.X); this.Z = join(p.z, 8, p.oz, this.Z); this.Y = join(p.y, 20, 0, this.Y); this.n += p.n; this.s0 = -p.n * d.step; this.buildings = d.b.concat(p.b); }
+    if (d.back && !land) this.home(d, R);
     const n = this.n, sm = (A, w) => { const B = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let j = -w; j <= w; j++) { const k = clamp(i + j, 0, n - 1), q = w + 1 - Math.abs(j); s += A[k] * q; c += q; } B[i] = s / c; } return B; };
     this.X = sm(this.X, 1); this.Z = sm(this.Z, 1); this.Y = sm(this.Y, 4);
     this.TX = new Float32Array(n); this.TZ = new Float32Array(n); this.K = new Float32Array(n); this.GR = new Float32Array(n);
     for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), dx = this.X[b] - this.X[a], dz = this.Z[b] - this.Z[a], l = Math.hypot(dx, dz); this.TX[i] = dx / l; this.TZ[i] = dz / l; this.GR[i] = (this.Y[b] - this.Y[a]) / ((b - a) * this.step); }
     for (let i = 1; i < n - 1; i++) this.K[i] = Math.atan2(this.TX[i - 1] * this.TZ[i + 1] - this.TZ[i - 1] * this.TX[i + 1], this.TX[i - 1] * this.TX[i + 1] + this.TZ[i - 1] * this.TZ[i + 1]) / (2 * this.step); // + = turning right
     this.K = sm(this.K, 2);
-    this.B = sm(this.K.map(k => clamp(k * 1.5, -.065, .065)), 6);  // superelevation: right edge drops when turning right
+    this.B = sm(this.K.map((k, i) => this.land && Math.abs(this.sAt(i) - this.len / 2) < 70 ? 0 : clamp(k * 1.5, -.065, .065)), 6);  // superelevation: right edge drops when turning right
     this.WL = new Float32Array(n); this.WR = new Float32Array(n);  // corridor half-widths (collision line)
     for (let i = 0; i < n; i++) { const s = this.sAt(i), v = 1 - smooth(-200, 0, past(R, s)); let l = 4.15 + v * 1.7, r = l; for (const p of R.plaza) { const w = smooth(p[1], p[1] * .45, Math.abs(s - p[0])); l += p[2] * w; r += p[3] * w; } const T3 = R.town?.three; if (T3) r += 3.4 * smooth(T3[0], T3[0] + 80, s) * smooth(T3[1] + 80, T3[1], s); /* the ring road has a third lane, on the right */ if (R.farm) l = r = half(this, s) + .3; this.WL[i] = l; this.WR[i] = r; }
+    if (this.land) { const L = this.land; for (let i = 0; i < n; i++) { const s = this.sAt(i), j = L.iAt(this.fold(s)), b = s > this.len / 2; this.WL[i] = b ? L.WR[j] : L.WL[j]; this.WR[i] = b ? L.WL[j] : L.WR[j]; } }
     this.hash = new Map(); for (let i = 0; i < n; i++) { const k = this.key(this.X[i], this.Z[i]); (this.hash.get(k) || this.hash.set(k, []).get(k)).push(i); }
     this.o = {};
   }
+  // A there-and-back ride: the road is laid once (land), and the ride goes along it to d.back, round in a small circle, and home over the same metres
+  home(d, R) {
+    const L = this.land = new Road(d, R, true), T = this.out = d.back, st = this.step, k = T / st, r = 4, turn = Math.round(Math.PI * r / st), o = {}, P = [], put = (s, e) => { L.at(s, o); P.push([o.x - o.tz * e, o.z + o.tx * e, o.y]); }, off = s => r * smooth(T - 34, T - 3, s);
+    for (let i = 0; i <= k; i++) put(i * st, -off(i * st)); for (let i = 1; i < turn; i++) { const a = Math.PI * i / turn; put(T + r * Math.sin(a), -r * Math.cos(a)); } for (let i = k; i >= 0; i--) put(i * st, off(i * st));
+    this.n = P.length; this.len = (this.n - 1) * st; ['X', 'Z', 'Y'].forEach((A, j) => { this[A] = Float32Array.from(P, p => p[j]); });
+  }
+  fold(s) { return s <= this.out ? s : Math.min(this.out, this.len - s); } // the same spot on the way out
   sAt(i) { return this.s0 + i * this.step; } // distance of a sample, and the sample nearest a distance
   iAt(s) { return clamp(Math.round((s - this.s0) / this.step), 0, this.n - 1); }
   key(x, z) { return Math.floor(x / 40) * 73856 + Math.floor(z / 40); }
@@ -45,6 +54,7 @@ export class Road {
   }
   height(s, d) { const p = this.at(s, this.o); return p.y - d * p.b - .012 * Math.min(Math.abs(d), 4) + LIFT; }   // top of the rendered asphalt
   surf(x, z, hint) { // same rows and triangles as the rendered road
+    if (this.land) return this.land.surf(x, z, hint == null ? hint : this.fold(hint));
     const q = this.project(x, z, hint), X = this.X, Z = this.Z, TX = this.TX, TZ = this.TZ; let i = clamp(Math.floor((q.s - this.s0) / this.step), 0, this.n - 2); const al = k => (x - X[k]) * TX[k] + (z - Z[k]) * TZ[k];
     for (let g = 0; g < 4; g++) { if (al(i) < 0 && i > 0) i--; else if (al(i + 1) > 0 && i < this.n - 2) i++; else break; }
     const a = al(i), b = al(i + 1), t = clamp(a / (a - b || 1)), lat = k => (x - X[k]) * -TZ[k] + (z - Z[k]) * TX[k], hy = (k, d) => this.Y[k] - d * this.B[k] - .012 * Math.min(Math.abs(d), 4);
@@ -92,7 +102,7 @@ export class Terrain {
     if (L) {
       const [a, b] = L; let hr = a.h; e = a.e; side = Math.sign(a.d); if (b) { const wa = 1 / Math.pow(Math.max(a.e, 0) + .4, 2), wb = 1 / Math.pow(Math.max(b.e, 0) + .4, 2); hr = (a.h * wa + b.h * wb) / (wa + wb); }
       const vw = this.road.R.views ? view(this.road.R, a.s, side) : 0; if (vw > 0) h = Math.min(h, lerp(h, hr - .6 - Math.max(e, 0) * .3, vw)); // a bank down to the water
-      const c2 = side > 0 && this.road.dual ? dual(this.road, a.s) : 0, w2 = c2 ? c2 + HALF - (a.d - a.e) : 0 /* level across the divider, to the far kerb of the other carriageway */, fl0 = .7 + cell * .9, flat = w2 + fl0 + (this.road.R.city ? 7 : 0) /* a town road has a level verge */, df = h - hr, B = df > 0 ? 4 + df * .75 : 7 + -df * 1.7, t = smooth(0, clamp(B, 4, 44), e - flat), under = e < fl0 + .5 || c2 && Math.abs(a.d - c2) < HALF + 1.2 + cell * .9 ? .10 + cell * .10 : 0; if (out) out.road2 = c2 && a.d < c2 + HALF + .6; /* the divider and the other carriageway: nothing grows here by itself */
+      const c2 = side > 0 && this.road.dual ? dual(this.road, a.s) : 0, w2 = c2 ? c2 + HALF - (a.d - a.e) : 0 /* level across the divider, to the far kerb of the other carriageway */, fl0 = .7 + cell * .9, flat = w2 + fl0 + (this.road.R.city ? 7 : level(this.road.R, a.s, side)) /* a town road has a level verge */, df = h - hr, B = df > 0 ? 4 + df * .75 : 7 + -df * 1.7, t = smooth(0, clamp(B, 4, 44), e - flat), under = e < fl0 + .5 || c2 && Math.abs(a.d - c2) < HALF + 1.2 + cell * .9 ? .10 + cell * .10 : 0; if (out) out.road2 = c2 && a.d < c2 + HALF + .6; /* the divider and the other carriageway: nothing grows here by itself */
       h = lerp(hr - under, h, t); if (e < 1) h = hr - .10 - cell * .10;
     }
     if (out) { out.e = e; out.side = side; out.s = L ? L[0].s : -1; } return h;
@@ -178,6 +188,9 @@ export class Terrain {
 export function strip(group) {
   group.removeFromParent(); group.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [].concat(o.material || [])) { for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'alphaMap']) m[k]?.dispose(); m.dispose(); } });
 }
+// how many metres beside the road lie level with it, at s: a list of [from, to, metres, side or both]
+const level = (R, s, sg) => { let m = 0; for (const [a, b, w, g] of R.level || []) if (!g || g === sg) m = Math.max(m, w * smooth(a - 25, a, s) * smooth(b + 25, b, s)); return m; };
+
 // ---- Road surface, kerbs, furniture, buildings -------------------------
 const U = (o = {}) => new THREE.MeshStandardMaterial({ roughness: .85, metalness: 0, ...o });
 // a paved square round uSq.xy: grey six-sided bricks, and a ring of pink setts between dark bands, edged in white
@@ -285,7 +298,7 @@ export function buildProps(road, ter, scene, q) {
   const pg = mergeGeometries([new THREE.CylinderGeometry(.11, .16, 9, 8).translate(0, 4.1, 0), new THREE.BoxGeometry(1.7, .1, .1).translate(0, 8.25, 0)]), pw = U({ color: 0x5c4a3a }); for (const l of cut(up1, p => [p[0], p[2]])) { const pm = new THREE.InstancedMesh(pg, pw, l.length); l.forEach((p, i) => pm.setMatrixAt(i, M.compose(V.set(p[0], p[1], p[2]), Q.setFromAxisAngle(up, p[3]), V2.set(1, 1, 1)))); pm.castShadow = true; pm.computeBoundingSphere(); cell(pm, pm.boundingSphere); }
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); grp.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0x15171a })));
   // steel rails on posts where the ground falls away, and round the outside of sharp bends
-  if (Rt.white) { const V3 = [], I3 = [], post = [], n = road.n, prof = [[0, .44], [.07, .52], [.01, .6], [.07, .68], [0, .76]], m = U({ color: 0xa9aeae, metalness: .45, roughness: .5, side: THREE.DoubleSide }), rows = []; for (const k of [0, 1]) { const sg = k ? 1 : -1, W2 = k ? road.WR : road.WL, on = new Uint8Array(n); for (let i = 0; i < n; i++) { const s = road.sAt(i); if (s < Rt.white[0] || s > Rt.white[1] || Rt.shed && s > Rt.shed[0] - 4 && s < Rt.shed[1] + 4 || k && dual(road, s) || Rt.gaps?.some(([c, h, g]) => g === sg && Math.abs(s - c) < h + 2)) continue; if (road.drop[k][i] < -1.6 || road.K[i] * -sg > 1 / 32) on[i] = 1; }
+  if (Rt.white) { const V3 = [], I3 = [], post = [], n = road.n, prof = [[0, .44], [.07, .52], [.01, .6], [.07, .68], [0, .76]], m = U({ color: 0xa9aeae, metalness: .45, roughness: .5, side: THREE.DoubleSide }), rows = []; for (const k of [0, 1]) { const sg = k ? 1 : -1, W2 = k ? road.WR : road.WL, on = new Uint8Array(n); for (let i = 0; i < n; i++) { const s = road.sAt(i); if (s < Rt.white[0] || s > Rt.white[1] || level(Rt, s, sg) > 3 || Rt.shed && s > Rt.shed[0] - 4 && s < Rt.shed[1] + 4 || k && dual(road, s) || Rt.gaps?.some(([c, h, g]) => g === sg && Math.abs(s - c) < h + 2)) continue; if (road.drop[k][i] < -1.6 || road.K[i] * -sg > 1 / 32) on[i] = 1; }
       for (let i = 0; i < n;) { if (!on[i]) { i++; continue; } let e = i; for (let g = 0; e < n && g < 6; e++) g = on[e] ? 0 : g + 1; e = Math.min(n - 1, e); if (e - i > 9) rows.push([sg, W2, i, e]); i = e + 1; } }
     for (const [sg, W2, a, b] of rows) for (let c = a; c < b; c += 90) { const P = [], I = [], e = Math.min(b, c + 90); for (let i = c; i <= e; i++) { const s = road.sAt(i), end = Math.min(i - a, b - i) < 2 ? .28 : 0, D = Math.min(W2[i], 4.15) + .3; for (const [u, h] of prof) { const p = place(s, sg * (D - u)); P.push(p.x, road.height(s, sg * 4) + h - end, p.z); } if (i < e) for (let j = 0; j < 4; j++) { const v = (i - c) * 5 + j; I.push(v, v + 1, v + 5, v + 1, v + 6, v + 5); } if (i % 1 === 0 && i < e) { const p = place(s, sg * (D + .08)); post.push([p.x, road.height(s, sg * 4) - end, p.z, p.yaw]); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere(); const M2 = new THREE.Mesh(g, m); M2.castShadow = M2.receiveShadow = true; cell(M2, g.boundingSphere, 700); }
@@ -309,7 +322,7 @@ export function buildProps(road, ter, scene, q) {
     const need = wd + Math.min(w, l) / 2 + 1.4; if (Math.abs(q1.d) < need) continue; if (Rt.city && (!offRoad(x, z, w, l, a) || q1.d > 0 && dual(road, q1.s) && q1.d - Math.min(w, l) / 2 < dual(road, q1.s) + HALF + 2)) continue; house(x, z, w, l, a, tall || (w * l > 300 ? 6.4 : 3.4 + r() * .8), town ? ['#cbbfa6', '#d8cfba', '#b9b09c'][r() * 3 | 0] : up2 ? '#ece6d8' : wc[r() * 6 | 0], town ? ['#54413a', '#45403f', '#5e463c', '#8a3f30'][r() * 4 | 0] : up2 ? '#a34a32' : rc[r() * 5 | 0]); }
   // Fraser's Hill clock tower, in the middle of its square
   let tower = null; if (Rt.id === 'fraser') { const p = place(36735, -6.4); tower = clockTower(); tower.group.position.set(p.x, road.height(36735, -6.4), p.z); tower.group.rotation.y = p.yaw; grp.add(tower.group); clear.push([p.x, p.z, 17]); }
-  for (const f of [Rt.shed && rockShed, Rt.id === 'cameron' && cameronFinish, Rt.id === 'cameron' && cameronRoad, Rt.farms && highFarms]) if (f) f(road, ter, place, (g, m, far = 900) => { g.computeBoundingSphere(); const e = new THREE.Mesh(g, m); e.castShadow = e.receiveShadow = true; return cell(e, g.boundingSphere, far); }, clear);
+  for (const f of [Rt.shed && rockShed, Rt.id === 'cameron' && cameronFinish, Rt.id === 'cameron' && cameronRoad, Rt.farms && highFarms, Rt.id === 'perlis' && kakiBukit, Rt.id === 'perlis' && viewPoint, Rt.id === 'perlis' && wangKelian, Rt.id === 'perlis' && statePark, Rt.id === 'perlis' && borderPost]) if (f) f(road, ter, place, (g, m, far = 900) => { g.computeBoundingSphere(); const e = new THREE.Mesh(g, m); e.castShadow = e.receiveShadow = true; return cell(e, g.boundingSphere, far); }, clear);
   if (Rt.id === 'sempah') for (const f of [hospital, sempahBends, sempahTop]) f(road, ter, place, house, (g, m, far = 900) => { g.computeBoundingSphere(); const e = new THREE.Mesh(g, m); e.castShadow = e.receiveShadow = true; return cell(e, g.boundingSphere, far); }, clear);
   // Forestry museum: dark timber house behind a plum wall and mint planters, as in the footage
   if (jerai) { const s = 7875, p = place(s, 26); house(p.x, p.z, 11, 20, -p.yaw + Math.PI / 2 * 0, 5.4, '#4a3530', '#3a2a28', 1.4, road.height(s, 10) + .4); const wm = U({ color: 0x5a2f3a }), mint = U({ color: 0x9fd8b8 }); for (let k = -24; k <= 24; k += 4) { const a = place(s + k, 15.2); add(new THREE.BoxGeometry(.35, 2, .5), wm, a.x, road.height(s + k, 12) + .8, a.z, a.yaw); add(new THREE.BoxGeometry(.18, 1.1, 3.6), k % 8 ? wm : mint, a.x + a.p.tx * 2, road.height(s + k, 12) + .5, a.z + a.p.tz * 2, a.yaw); } clear.push([p.x, p.z, 16]); }
