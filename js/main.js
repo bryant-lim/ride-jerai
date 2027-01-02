@@ -310,16 +310,16 @@ class App {
     const w = this.grp != null && this.source.st !== 'on' ? 0 : this.watts, rpm = this.spin; this.rider.step(dt, v, { w, rpm, kg: S.kg + S.bkg, turning: this.trainer.turning, stop: this.phase === 'done' }); this.coachTick(dt); this.top = Math.max(this.top, v.vx * 3.6);
     if (this.phase === 'race' || this.phase === 'free') { this.clk = this.grp != null && this.phase === 'race' ? Math.max(0, (this.room.now() - this.room.race.at) / 1000) : this.clk + dt; if (this.log) { this.log.tick(dt, v, w, rpm, this.hrm.bpm); if (this.log.failed && !this.warned) { this.warned = true; this.ui.toast('This browser has no room to keep your ride. Do not close the page before you save the file.', 7000); } } this.segTick(); if (this.phase === 'race') this.gate(); else if (!this.ended && (this.rider.dir > 0 ? this.road.len - v.s : v.s - this.road.s0) < 8) { this.ended = true; this.ui.toast('End of the road. Turn around to ride back.', 5000); } }
   }
-  segTick() { // Strava's segments on the way: a line while one is under way, a word when it is done
+  segTick() { // climbs on the way: a line while one is under way, a word when it is done
     const fin = this.segs.tick(this.v.s, this.clk).sort((a, b) => b.m - a.m); for (const r of fin) { const B = this.ui.s.segs, old = B[r.id]; r.best = !old || r.t < old; if (r.best) { B[r.id] = +r.t.toFixed(2); this.ui.save(); } r.say = `${r.n}: ${hms(r.t)}${r.best && old ? '. ' + tl('New best!') : ''}`; }
-    if (fin.length) { this.ui.toast(fin[0].say + (fin.length > 1 ? `. ${tl('{n} more segments done', { n: fin.length - 1 })}` : ''), 6000); this.snd.gate(); this.coach.hush(10); }
+    if (fin.length) { this.ui.toast(fin[0].say + (fin.length > 1 ? `. ${tl('{n} more climbs done', { n: fin.length - 1 })}` : ''), 6000); this.snd.gate(); this.coach.hush(10); }
   }
-  // one thing at a time: the segment under way, else the next one on this ride, else that none is left. No section on a road without segments
+  // one thing at a time: the climb under way, else the next one on this ride, else that none is left. No section on a road without climbs
   segUI() {
     const E = $('seg'), x = this.segs.list.length ? this.segs.near(this.v.s, this.rider.dir, this.st ? this.st.b : this.rider.dir > 0 ? this.road.len : this.road.s0) : null, k = !x ? '' : `${x.on}|${x.n}|${(x.m / 1000).toFixed(1)}`; if (this.segK === k) return; this.segK = k; E.hidden = !x; if (!x) return;
-    const [h, n, d] = E.children, km = (x.m / 1000).toFixed(1); h.textContent = tl(x.on ? 'Segment now' : x.n ? 'Upcoming segment' : 'No upcoming segment'); n.textContent = x.n; d.textContent = !x.n ? '' : tl(x.on ? '{k} km to go' : 'starts in {k} km', { k: km });
+    const [h, n, d] = E.children, km = (x.m / 1000).toFixed(1); h.textContent = tl(x.on ? 'Climb now' : x.n ? 'Next climb' : 'No more climbs'); n.textContent = x.n; d.textContent = !x.n ? '' : tl(x.on ? '{k} km to go' : 'starts in {k} km', { k: km });
   }
-  segTable() { const D = this.segs.done; return D.length ? `<h3>Strava segments</h3><table class="sg" data-nt>${D.map(r => `<tr><td>${esc(r.n)}<small>${(r.m / 1000).toFixed(1)} km</small></td><td>${hms(r.t)}<small>${r.best ? tl('Your best') : ''}</small></td></tr>`).join('')}</table>` : ''; }
+  segTable() { const D = this.segs.done; return D.length ? `<h3>Climbs</h3><table class="sg" data-nt>${D.map(r => `<tr><td>${esc(r.n)}<small>${(r.m / 1000).toFixed(1)} km</small></td><td>${hms(r.t)}<small>${r.best ? tl('Your best') : ''}</small></td></tr>`).join('')}</table>` : ''; }
   // the coach speaks while the rider rides: not at the line, not standing still, not past the finish
   coachTick(dt) {
     const v = this.v, R = this.rider, u = R.dir, hill = RT.id === 'jerai', up = u > 0 || !hill, a = this.st ? hill ? Math.max(0, this.st.a) : this.st.a : hill ? Math.max(0, this.from) : this.from, b = this.st ? this.st.b : u > 0 ? this.road.len : 0; if (!this.ui.s.coach || this.phase !== 'race' && this.phase !== 'free') { if (this.coach.talking) this.coach.stop(); return; } if (v.vx < 1 || this.ended) return;

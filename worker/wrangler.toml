@@ -3,3 +3,16 @@ main = "strava.js"
 compatibility_date = "2026-12-01"
 workers_dev = false
 routes = [{ pattern = "kayuh.aidaya.my/strava/*", zone_name = "aidaya.my" }]
+
+[vars]
+SITE = "https://kayuh.aidaya.my"
+
+# once a day: makes sure Strava's webhook is there
+[triggers]
+crons = ["17 19 * * *"]
+
+# shared with worker/account. Holds the table strava_left
+[[d1_databases]]
+binding = "DB"
+database_name = "kayuh"
+database_id = "0871234a-a4eb-4d9c-8871-b74aa35b8132"
