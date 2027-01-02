@@ -1,12 +1,14 @@
 // Smart trainer over Web Bluetooth, using the standard Fitness Machine Service (FTMS), which the Magene T200 speaks.
 // Tacx's NEO and other older Tacx trainers do not have it: they speak ANT+ FE-C messages through a Bluetooth service of their own (js/fec.js).
 // The first Elite Drivo has neither, only a brake level of Elite's own (js/elite.js).
+// Older Wahoo KICKRs send their watts as a power meter does and take the slope through a message of Wahoo's own (js/wahoo.js).
 // Trainers that take slopes over ANT+ only are reached through an ANT+ USB stick (js/ant.js), with those same messages.
 // In: power, cadence and speed. Out: the gradient of the road, sent as "indoor bike simulation parameters".
 import { clamp } from './util.js';
 import { every, stop, sleep } from './clock.js';
 import { FEC, FEC_IN, FEC_OUT, slopeFrame, riderFrame, parseFec } from './fec.js';
 import { ELITE, ELITE_OUT, isDrivo, brakeBytes, brakeLevel, Wheel } from './elite.js';
+import { WAHOO, UNLOCK, unlockBytes, loadBytes, gradeBytes, parseWahoo } from './wahoo.js';
 import { trace } from './trace.js';
 import { pickStick } from './ant.js';
 import { CPS, CP_MEASURE, Crank, parsePower, enlist, taken, TAKEN, choose, reach, known, remember, uuid, hear, why } from './sensors.js';
@@ -33,7 +35,7 @@ export function simBytes(grade) {
 
 export class Trainer {
   // st: off, linking, on, lost (dropped out, trying to get back). control: whether the trainer accepts gradients
-  constructor(onState) { this.onState = onState; this.st = 'off'; this.err = ''; this.name = ''; this.control = false; this.fec = this.elite = false; this.mass = null; /* () => [rider, bike] in kg */ this.want = 0; this.run = 0; this.clear(); enlist(this); }
+  constructor(onState) { this.onState = onState; this.st = 'off'; this.err = ''; this.name = ''; this.control = false; this.fec = this.elite = this.wahoo = false; this.mass = null; /* () => [rider, bike] in kg */ this.want = 0; this.run = 0; this.clear(); enlist(this); }
   static get supported() { return !!navigator.bluetooth?.requestDevice; }
   clear() { this.w = 0; this.kmh = this.low = this.peak = 0; this.driven = false; this.rpm = null; this.at = 0; this.sent = null; this.sentAt = 0; }
   // the trainer falls silent when the wheel stops: old numbers must not keep the rider moving
@@ -54,7 +56,7 @@ export class Trainer {
     try { await this.open(run); remember('trainer', { id: dev.id, name: dev.name || '', auto: true, ...dev.ant && { ant: true, num: dev.num } }); this.tell?.('on'); } catch (e) { console.warn('trainer', e); trace.err('connect', e); if (run !== this.run) return; /* cancelled: a newer attempt decides */ if (!old) this.tell?.('no'); /* one from an earlier visit may just be asleep */ this.disconnect(true); this.state('off', e.say ? e.say : e.pick ? 'Tap Connect and pick your trainer again, so that its resistance can follow the road.' : 'The trainer did not answer. Close other apps that use it, spin the pedals and try again.' + why(e)); }
   }
   async open(run) {
-    const S = await reach(this.dev); if (run !== this.run) throw new Error('cancelled'); if (this.dev.ant) { this.name = this.dev.name; if (trace.cur) trace.cur.name = this.name; } /* known once it is heard */ this.clear(); this.ctl = null; this.control = this.fec = this.elite = false; this.q = Promise.resolve();
+    const S = await reach(this.dev); if (run !== this.run) throw new Error('cancelled'); if (this.dev.ant) { this.name = this.dev.name; if (trace.cur) trace.cur.name = this.name; } /* known once it is heard */ this.clear(); this.ctl = null; this.control = this.fec = this.elite = this.wahoo = false; this.q = Promise.resolve();
     let f = null; try { f = await S.getPrimaryService(uuid(FTMS)); trace.add('has the standard trainer service'); } catch (e) { trace.err('no standard trainer service', e); }
     if (f) {
       await this.listen(await f.getCharacteristic(uuid(BIKE_DATA)), d => { const o = parseBikeData(d); if (o.w != null) { this.w = o.w; this.at = performance.now(); } if (o.rpm != null) this.rpm = o.rpm; if (o.kmh != null) this.wheel(o.kmh); }, 'bike data');
@@ -63,7 +65,7 @@ export class Trainer {
     } else if (await this.tacx(S)) { // done there
     } else { // no trainer service, only a power meter's
       const k = new Crank(), wh = new Wheel(), p = await S.getPrimaryService(uuid(CPS)); await this.listen(await p.getCharacteristic(uuid(CP_MEASURE)), d => { const o = parsePower(d); this.w = o.w; this.at = performance.now(); if (o.crank) { k.add(o.crank); this.rpm = k.at(); } this.kmh = wh.add(d); }, 'power');
-      if (!await this.drivo(S)) trace.add('only a power service: no slopes possible');
+      if (!await this.kickr(p) && !await this.drivo(S)) trace.add('only a power service: no slopes possible');
     }
     if (run !== this.run || this.dev.gatt.connected === false) throw new Error('disconnected'); stop(this.iv); this.iv = every(1000, () => this.push()); this.state('on');
   }
@@ -78,6 +80,12 @@ export class Trainer {
     try { this.ctl = await f.getCharacteristic(FEC_OUT); this.fec = this.control = true; trace.add(`writes: ${['write', 'writeWithoutResponse'].filter(k => this.ctl.properties?.[k]).join(', ')}`); } catch (e) { console.warn('trainer control', e); trace.err('no control', e); }
     return true;
   }
+  async kickr(p) { // p: the power service. True when it also holds Wahoo's own control
+    let c; try { c = await p.getCharacteristic(WAHOO); trace.add('has the Wahoo control'); } catch (e) { trace.err('no Wahoo control', e); return false; }
+    this.ctl = c; this.wahoo = true; this.told = 'new'; this.quiet = false; // quiet: it takes commands without ever answering
+    try { await this.listen(c, d => { const o = parseWahoo(d); if (o) this.reply?.(o.op, o.ok || o.op === UNLOCK /* some answer 2 here and work */ ? OK : REFUSED); }, 'wahoo'); } catch (e) { trace.err('no answers', e); this.quiet = true; }
+    this.control = await this.send(unlockBytes(), 'unlock') === OK; return true;
+  }
   async drivo(S) { // true when this is a first Drivo whose brake can be set
     let f; try { f = await S.getPrimaryService(ELITE); trace.add('has the Elite service'); } catch (e) { trace.err('no Elite service', e); if (this.old && e?.name === 'SecurityError' && isDrivo(this.name)) throw Object.assign(new Error('pick again'), { pick: true }); return false; }
     if (!isDrivo(this.name)) { trace.add('not a Drivo: its Elite service is left alone'); return false; } // other models want a start-up sequence that nobody could test here
@@ -85,8 +93,13 @@ export class Trainer {
   }
   async slope(g) { // resolves to a result code
     if (this.elite) return this.send(brakeBytes(g), `slope ${g}% as brake ${brakeLevel(g).toFixed(1)}%`);
-    if (!this.fec) return this.send(simBytes(g), `slope ${g}%`); const m = this.mass?.(), k = m ? m.join() : ''; if (m && k !== this.told && await this.send(riderFrame(...m), 'weights')) this.told = k; // it works out the push of a hill from the weight
+    if (this.wahoo) return this.kick(clamp(g, MIN_GRADE, MAX_GRADE)); if (!this.fec) return this.send(simBytes(g), `slope ${g}%`); const m = this.mass?.(), k = m ? m.join() : ''; if (m && k !== this.told && await this.send(riderFrame(...m), 'weights')) this.told = k; // it works out the push of a hill from the weight
     const r = await this.send(slopeFrame(clamp(g, MIN_GRADE, MAX_GRADE), CRR), `slope ${g}%`); return r === OK && this.refused ? REFUSED : r;
+  }
+  async kick(g) { // the weight only when it is new or something went wrong: then from the unlocking on. It can be too busy for a slope straight after another command
+    const kg = (this.mass?.() || [75, 8]).reduce((a, b) => a + b), k = String(kg); let r;
+    if (k !== this.told) { if (!this.told) await this.send(unlockBytes(), 'unlock'); await sleep(100); r = await this.send(loadBytes(kg, CRR, CWA), 'weights'); if (r !== OK) { this.told = ''; return r; } this.told = k; await sleep(100); }
+    for (let i = 0; i < 2; i++) { r = await this.send(gradeBytes(g), `slope ${g}%`); if (r === OK) return r; await sleep(200); } this.told = ''; return r;
   }
   async listen(c, f, what) { hear(c, 'characteristicvaluechanged', e => { const v = e?.target?.value || c.value; trace.rx(what, v); f(v); }); await c.startNotifications(); }
   async take() { this.control = await this.send([OP.request], 'request') === OK; if (this.control) await this.send([OP.start], 'start'); }
@@ -94,8 +107,8 @@ export class Trainer {
   send(bytes, what) {
     const b = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : Uint8Array.from(bytes), c = this.ctl;
     return this.q = this.q.then(() => new Promise(done => {
-      const t0 = performance.now(), end = r => { clearTimeout(t); this.reply = null; trace.tx(what, b, r, performance.now() - t0, this); done(r); }, t = setTimeout(() => end(0), 2500); const mute = this.fec || this.elite; if (!mute) this.reply = (op, r) => { if (op === b[0]) end(r); };
-      (mute && c.properties && !c.properties.write && c.writeValueWithoutResponse ? c.writeValueWithoutResponse(b) : c.writeValueWithResponse ? c.writeValueWithResponse(b) : c.writeValue(b)).then(() => mute && end(OK), e => { trace.err('write', e); end(0); }); // Tacx's and Elite's services have no answer of their own
+      const t0 = performance.now(), end = r => { clearTimeout(t); this.reply = null; trace.tx(what, b, r, performance.now() - t0, this); done(r); }, t = setTimeout(() => { if (this.wahoo && gone) { this.quiet = true; end(OK); } else end(0); }, 2500); let gone = false; const mute = this.fec || this.elite || this.wahoo && this.quiet; if (!mute) this.reply = (op, r) => { if (op === b[0]) end(r); };
+      (mute && c.properties && !c.properties.write && c.writeValueWithoutResponse ? c.writeValueWithoutResponse(b) : c.writeValueWithResponse ? c.writeValueWithResponse(b) : c.writeValue(b)).then(() => { gone = true; if (mute) end(OK); }, e => { trace.err('write', e); end(0); }); // Tacx's and Elite's services have no answer of their own
     }));
   }
   async push() { // once a second: send the gradient when it has changed, and now and then anyway

@@ -30,6 +30,6 @@ export const trace = {
   // the first 20 of each kind, every change of answer, then one every 10 seconds
   tx: calm(function (what, b, r, ms, T) {
     const k = '>' + what.split(' ')[0], t = performance.now(), o = this.seen.get(k) || { n: 0, t: 0 }; if (o.n > 19 && o.r === r && t - o.t < 10000) return; const turn = o.n && o.r !== r; this.seen.set(k, { n: o.n + 1, t, r });
-    trace.add(`> ${what}  ${shown(b).join(' ')}  = ${CODES[r] || r} in ${Math.round(ms)} ms | ${Math.round(T.w)} W, ${T.rpm == null ? '-' : Math.round(T.rpm)} rpm, ${T.kmh.toFixed(1)} km/h`, turn);
+    trace.add(`> ${what}  ${(b[0] === 0x43 && b.length === 7 ? shown(b).fill('..', 1, 3) /* the weight, as Wahoo takes it */ : shown(b)).join(' ')}  = ${CODES[r] || r} in ${Math.round(ms)} ms | ${Math.round(T.w)} W, ${T.rpm == null ? '-' : Math.round(T.rpm)} rpm, ${T.kmh.toFixed(1)} km/h`, turn);
   })
 };
