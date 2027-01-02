@@ -1,18 +1,22 @@
 // The ride, noted once a second and kept in this browser while you ride, then written as a FIT file for Strava, Garmin Connect and others.
 // The file says "virtual ride": the track lies on the real road, and trainer times must not land on the real road's leaderboards.
 import { POWER, zoneOf } from './util.js';
-const LIST = 'ridejerai.rides', DATA = 'ridejerai.ride.', KEEP = 5, SHORTEST = 30, SAVE = 10; // rides kept, seconds a ride must last, seconds between saves
+const LIST = 'ridejerai.rides', DATA = 'ridejerai.ride.', DIARY = 'ridejerai.days', DAYS = 500, KEEP = 5, SHORTEST = 30, SAVE = 10; // lines in the diary, rides kept whole, seconds a ride must last, seconds between saves
 const COLS = 6, GAP = 3; // time, distance along the road, speed, watts, cadence, heart rate (-1 for none). A longer silence than GAP seconds is a pause
 
 const b64 = a => { const b = new Uint8Array(a.buffer), p = []; for (let i = 0; i < b.length; i += 8190) p.push(btoa(String.fromCharCode(...b.subarray(i, i + 8190)))); return p.join(''); };
 const un64 = s => { const t = atob(s), b = new Uint8Array(t.length); for (let i = 0; i < b.length; i++) b[i] = t.charCodeAt(i); return new Float32Array(b.buffer); };
 
 export const rides = () => { try { return JSON.parse(localStorage.getItem(LIST)) || []; } catch { return []; } };
-const setRides = l => localStorage.setItem(LIST, JSON.stringify(l));
+// the diary: one short line for each ride, long after the ride itself has made way for a newer one
+const line = ({ id, stage, route, t, m, w, done }) => ({ id, stage, route, t, m, w, done });
+export const diary = () => { let l = []; try { l = JSON.parse(localStorage.getItem(DIARY)) || []; } catch { } const r = rides(), ids = new Set(r.map(x => x.id)); return [...r.map(line), ...l.filter(x => !ids.has(x.id))].sort((a, b) => b.id - a.id).slice(0, DAYS); };
+const note = l => { try { localStorage.setItem(DIARY, JSON.stringify(l)); } catch { } };
+const setRides = l => { const was = diary(); localStorage.setItem(LIST, JSON.stringify(l)); const ids = new Set(l.map(x => x.id)); note([...l.map(line), ...was.filter(x => !ids.has(x.id))].sort((a, b) => b.id - a.id).slice(0, DAYS)); };
 export const rideRaw = id => { try { return localStorage.getItem(DATA + id); } catch { return null; } }; // as kept
 export const rowsOf = s => { try { const a = un64(s); return a.length && a.length % COLS === 0 ? a : null; } catch { return null; } };
 export const rideRows = id => { const s = rideRaw(id); return s ? rowsOf(s) : null; };
-export function dropRide(id) { try { setRides(rides().filter(r => r.id !== id)); localStorage.removeItem(DATA + id); } catch { } }
+export function dropRide(id) { try { setRides(rides().filter(r => r.id !== id)); localStorage.removeItem(DATA + id); note(diary().filter(r => r.id !== id)); } catch { } }
 export function noteRide(id, o) { try { setRides(rides().map(r => r.id === id ? { ...r, ...o } : r)); } catch { } }
 export const markSaved = id => noteRide(id, { saved: true });
 
