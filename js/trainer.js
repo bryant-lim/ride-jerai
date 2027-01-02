@@ -1,12 +1,14 @@
 // Smart trainer over Web Bluetooth, using the standard Fitness Machine Service (FTMS), which the Magene T200 speaks.
 // Tacx's NEO and other older Tacx trainers do not have it: they speak ANT+ FE-C messages through a Bluetooth service of their own (js/fec.js).
 // The first Elite Drivo has neither, only a brake level of Elite's own (js/elite.js).
+// Trainers that take slopes over ANT+ only are reached through an ANT+ USB stick (js/ant.js), with those same messages.
 // In: power, cadence and speed. Out: the gradient of the road, sent as "indoor bike simulation parameters".
 import { clamp } from './util.js';
 import { every, stop, sleep } from './clock.js';
 import { FEC, FEC_IN, FEC_OUT, slopeFrame, riderFrame, parseFec } from './fec.js';
 import { ELITE, ELITE_OUT, isDrivo, brakeBytes, brakeLevel, Wheel } from './elite.js';
 import { trace } from './trace.js';
+import { pickStick } from './ant.js';
 import { CPS, CP_MEASURE, Crank, parsePower, enlist, taken, TAKEN, choose, reach, known, remember, uuid, hear, why } from './sensors.js';
 const FTMS = 0x1826, BIKE_DATA = 0x2ad2, CONTROL = 0x2ad9;
 const OP = { request: 0x00, start: 0x07, sim: 0x11, reply: 0x80 }, OK = 1, NO_CONTROL = 5, REFUSED = 4;
@@ -43,15 +45,16 @@ export class Trainer {
     this.low = Math.min(this.low, k); if (k > this.low + .8) { this.driven = true; this.low = this.peak = k; } this.peak = Math.max(this.peak, k); if (this.w > 5 || this.rpm > 5) this.low = k; /* they are here now: from then on they decide */ if (this.w > 5 || this.rpm > 5 || k < 1 || k < this.peak - 1) { this.driven = false; this.peak = k; } this.kmh = k;
   }
   state(st, err = '') { this.st = st; this.err = err; trace.add(`state: ${st}${st === 'on' ? this.control ? ', takes slopes' : ', does not take slopes' : ''}${err ? '. ' + err : ''}`, true); this.onState(st); }
-  async connect(old) { // must be called straight from a tap: browsers insist. old: a device from an earlier visit
-    if (this.st !== 'off') return; const dev = old || await choose(this, 'trainer', [{ services: [FTMS] }, { services: [CPS] }, { services: [FEC] }, { namePrefix: 'Tacx' }, { namePrefix: 'Magene' }, { namePrefix: 'MAGENE' }, { namePrefix: 'T200' }], [FTMS, CPS, FEC, ELITE]); if (!dev || this.st !== 'off') return;
+  async ant() { if (this.st !== 'off') return; const dev = await pickStick(); if (dev && this.st === 'off') return this.connect(dev, true); } // straight from a tap too
+  async connect(old, now) { // must be called straight from a tap: browsers insist. old: a device from an earlier visit, or with now: one picked just now
+    if (this.st !== 'off') return; const dev = old || await choose(this, 'trainer', [{ services: [FTMS] }, { services: [CPS] }, { services: [FEC] }, { namePrefix: 'Tacx' }, { namePrefix: 'Magene' }, { namePrefix: 'MAGENE' }, { namePrefix: 'T200' }], [FTMS, CPS, FEC, ELITE]); if (!dev || this.st !== 'off') return; if (now) old = null;
     if (taken(dev, this)) return this.state('off', TAKEN);
     const run = ++this.run; this.old = !!old; this.dev = dev; this.name = dev.name || 'Trainer'; trace.start(this.name, old ? 'connecting by itself, allowed before' : 'connecting, picked from the list'); this.state('linking');
     hear(dev, 'gattserverdisconnected', () => this.dropped());
-    try { await this.open(run); remember('trainer', { id: dev.id, name: dev.name || '', auto: true }); this.tell?.('on'); } catch (e) { console.warn('trainer', e); trace.err('connect', e); if (run !== this.run) return; /* cancelled: a newer attempt decides */ if (!old) this.tell?.('no'); /* one from an earlier visit may just be asleep */ this.disconnect(true); this.state('off', e.pick ? 'Tap Connect and pick your trainer again, so that its resistance can follow the road.' : 'The trainer did not answer. Close other apps that use it, spin the pedals and try again.' + why(e)); }
+    try { await this.open(run); remember('trainer', { id: dev.id, name: dev.name || '', auto: true, ...dev.ant && { ant: true, num: dev.num } }); this.tell?.('on'); } catch (e) { console.warn('trainer', e); trace.err('connect', e); if (run !== this.run) return; /* cancelled: a newer attempt decides */ if (!old) this.tell?.('no'); /* one from an earlier visit may just be asleep */ this.disconnect(true); this.state('off', e.say ? e.say : e.pick ? 'Tap Connect and pick your trainer again, so that its resistance can follow the road.' : 'The trainer did not answer. Close other apps that use it, spin the pedals and try again.' + why(e)); }
   }
   async open(run) {
-    const S = await reach(this.dev); if (run !== this.run) throw new Error('cancelled'); this.clear(); this.ctl = null; this.control = this.fec = this.elite = false; this.q = Promise.resolve();
+    const S = await reach(this.dev); if (run !== this.run) throw new Error('cancelled'); if (this.dev.ant) { this.name = this.dev.name; if (trace.cur) trace.cur.name = this.name; } /* known once it is heard */ this.clear(); this.ctl = null; this.control = this.fec = this.elite = false; this.q = Promise.resolve();
     let f = null; try { f = await S.getPrimaryService(uuid(FTMS)); trace.add('has the standard trainer service'); } catch (e) { trace.err('no standard trainer service', e); }
     if (f) {
       await this.listen(await f.getCharacteristic(uuid(BIKE_DATA)), d => { const o = parseBikeData(d); if (o.w != null) { this.w = o.w; this.at = performance.now(); } if (o.rpm != null) this.rpm = o.rpm; if (o.kmh != null) this.wheel(o.kmh); }, 'bike data');
@@ -65,12 +68,12 @@ export class Trainer {
     if (run !== this.run || this.dev.gatt.connected === false) throw new Error('disconnected'); stop(this.iv); this.iv = every(1000, () => this.push()); this.state('on');
   }
   async tacx(S) { // true when this trainer has Tacx's own service
-    let f; try { f = await S.getPrimaryService(FEC); trace.add('has the Tacx service'); } catch (e) { trace.err('no Tacx service', e); if (this.old && e?.name === 'SecurityError') throw Object.assign(new Error('pick again'), { pick: true }); /* allowed on a visit when we did not ask for this service yet */ return false; }
+    let f; try { f = await S.getPrimaryService(FEC); trace.add(this.dev.ant ? 'over ANT+' : 'has the Tacx service'); } catch (e) { trace.err('no Tacx service', e); if (this.old && e?.name === 'SecurityError') throw Object.assign(new Error('pick again'), { pick: true }); /* allowed on a visit when we did not ask for this service yet */ return false; }
     let at = -1e9; this.refused = false; this.told = '';
     await this.listen(await f.getCharacteristic(FEC_IN), d => {
       const o = parseFec(d), now = performance.now(); if (!o) return; if (o.kmh != null) this.wheel(o.kmh); if (o.rpm != null) this.rpm = o.rpm; if (o.w != null) { this.w = o.w; this.at = at = now; }
       if (o.cmd === 0x33 && o.res !== 255) this.refused = o.res > 0; // how it took the last slope
-    }, 'tacx');
+    }, this.dev.ant ? 'ant' : 'tacx');
     try { const p = await S.getPrimaryService(uuid(CPS)); await this.listen(await p.getCharacteristic(uuid(CP_MEASURE)), d => { const now = performance.now(); if (now - at < 2000) return; this.w = parsePower(d).w; this.at = now; }, 'power'); } catch { } // only while its own messages carry no watts
     try { this.ctl = await f.getCharacteristic(FEC_OUT); this.fec = this.control = true; trace.add(`writes: ${['write', 'writeWithoutResponse'].filter(k => this.ctl.properties?.[k]).join(', ')}`); } catch (e) { console.warn('trainer control', e); trace.err('no control', e); }
     return true;
