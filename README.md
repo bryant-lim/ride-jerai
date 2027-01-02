@@ -113,7 +113,7 @@ There is nothing to build. Start a static web server in this folder (`python3 -m
 
 Riders can sign in with the person icon in the top bar of the first screens, or carry on as a guest. Signed in, their settings, best times and last 300 rides follow them to any device. Guests keep everything in their own browser. The server is `worker/account/account.js`, a Cloudflare Worker with a D1 database. Until it is set up, the game shows no sign-in.
 
-1. **Google:** in the OAuth client (type *Web application*), add `https://kayuh.aidaya.my` under *Authorized JavaScript origins*. No redirect address and no client secret are needed.
+1. **Google:** in the OAuth client (type *Web application*), add `https://kayuh.app` under *Authorized JavaScript origins*. No redirect address and no client secret are needed.
 2. **Cloudflare:** put the client ID (public) in `worker/account/wrangler.toml`. Then, in the `worker/account` folder:
 
    ```bash
@@ -126,6 +126,10 @@ Riders can sign in with the person icon in the top bar of the first screens, or 
 
 No email address is stored. A rider can delete everything online in **Settings**, **My profile**.
 
+## The old address
+
+Kayuh moved from `kayuh.aidaya.my` to `kayuh.app` in version 1.4.1. `worker/move` answers at the old address: it carries the rides and settings a browser kept there to the new address and sends the rider on, invite links included. Deploy it with `npx wrangler deploy` in `worker/move`. The DNS record of the old address must stay, proxied.
+
 ## Visitor numbers (private)
 
 `visitors.html` shows who is here and riding now, and visits, rides, riding time, routes, rooms, group rides, devices and trainer models per day. Only the account named as `OWNER` in `worker/account/wrangler.toml` can open the numbers; signed in, it also gets a link in **Settings**, **My profile**. The game (`js/live.js`) tells a small Cloudflare Worker, `worker/live/live.js`, that it is open. That Worker keeps only sums: no names, no IDs, no addresses. Deploy `worker/live` first, then `worker/account`, each with `npx wrangler deploy`.
@@ -134,8 +138,8 @@ No email address is stored. A rider can delete everything online in **Settings**
 
 The game works without this. To turn it on, set up the small server in `worker/` once. It keeps the app's secret out of the public page. The rider's Strava access stays in an encrypted cookie in their browser.
 
-1. **Strava:** create an app at [strava.com/settings/api](https://www.strava.com/settings/api). Set *Authorization Callback Domain* to `kayuh.aidaya.my`. Strava asks for a paid subscription to use its API, and a new app may only let its owner connect at first.
-2. **Cloudflare:** `kayuh.aidaya.my` must be proxied (orange cloud). Then, in the `worker` folder:
+1. **Strava:** create an app at [strava.com/settings/api](https://www.strava.com/settings/api). Set *Authorization Callback Domain* to `kayuh.app`. Strava asks for a paid subscription to use its API, and a new app may only let its owner connect at first.
+2. **Cloudflare:** `kayuh.app` must be proxied (orange cloud). Then, in the `worker` folder:
 
    ```bash
    npx wrangler login

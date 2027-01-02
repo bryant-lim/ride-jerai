@@ -2,7 +2,7 @@
 // game's own address, under /strava/, because the app's secret may not be in a page anyone can read.
 // The rider's Strava keys are not stored here: they travel in a sealed cookie that scripts on the page cannot see.
 // Strava's webhook tells when a rider removes Kayuh on Strava's side. That is noted under a scrambled rider number, and the next visit drops the cookie.
-// Settings: STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET (secrets), SITE (this site's address), DB (a D1 database for those notes). Optional: STRAVA_WEB, STRAVA_API, if Strava moves its addresses.
+// Settings: STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET (secrets), SITE (this site's address), WAS (its address before, if any), DB (a D1 database for those notes). Optional: STRAVA_WEB, STRAVA_API, if Strava moves its addresses.
 const YEAR = 31536000, MOST = 5e6, KEYS = '__Secure-strava', STATE = '__Secure-strava-state';
 const enc = new TextEncoder(), dec = new TextDecoder();
 const b64 = u => btoa(Array.from(u, c => String.fromCharCode(c)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), un64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -31,7 +31,7 @@ async function daily(env) {
   if (env.DB) { await table(env); await env.DB.prepare('DELETE FROM strava_left WHERE at < ?').bind(now() - KEEP).run(); }
   const own = { client_id: env.STRAVA_CLIENT_ID, client_secret: env.STRAVA_CLIENT_SECRET }, at = API(env) + '/push_subscriptions', mine = env.SITE + '/strava/hook/', url = mine + await tag(env, 'hook');
   const r = await fetch(at + '?' + new URLSearchParams(own)); if (!r.ok) throw new Error('webhook list ' + r.status); const have = await r.json(); if (have.some(x => x.callback_url === url)) return 'there';
-  for (const x of have) if (String(x.callback_url).startsWith(mine)) await fetch(`${at}/${x.id}?` + new URLSearchParams(own), { method: 'DELETE' }); // Kayuh's own, from before the secret changed
+  for (const x of have) if ([env.SITE, env.WAS].some(s => s && String(x.callback_url).startsWith(s + '/strava/hook/'))) await fetch(`${at}/${x.id}?` + new URLSearchParams(own), { method: 'DELETE' }); // Kayuh's own, from before the secret or the address changed
   const c = await fetch(at, { method: 'POST', body: new URLSearchParams({ ...own, callback_url: url, verify_token: await tag(env, 'verify') }) }); if (!c.ok) throw new Error('webhook not made ' + c.status + ' ' + (await c.text()).slice(0, 200)); return 'made';
 }
 

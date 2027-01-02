@@ -9,7 +9,7 @@ import { RT, CARDS, roadsOf, cardOf } from './routes.js';
 const $ = i => document.getElementById(i);
 // phones and tablets: a laptop is better, and on an iPhone or iPad only a browser with Bluetooth of its own, such as Bluefy, reaches a trainer
 const UA = navigator.userAgent, NOBT = IOS && !navigator.bluetooth, AND = /Android/.test(UA);
-const TIP = NOBT ? ['On iPhone or iPad, use the free Bluefy browser.', `Install it, then open <b>kayuh.aidaya.my</b> in Bluefy to connect your trainer.<a href="${BLUEFY}" target="_blank" rel="noopener">Get Bluefy on the App Store</a>`] : IOS || AND ? (navigator.bluetooth ? ['Best on a laptop.', 'You get a bigger view and smoother graphics.'] : ['Open this page in Chrome to connect your trainer.', 'It works best on a laptop.']) : null;
+const TIP = NOBT ? ['On iPhone or iPad, use the free Bluefy browser.', `Install it, then open <b>kayuh.app</b> in Bluefy to connect your trainer.<a href="${BLUEFY}" target="_blank" rel="noopener">Get Bluefy on the App Store</a>`] : IOS || AND ? (navigator.bluetooth ? ['Best on a laptop.', 'You get a bigger view and smoother graphics.'] : ['Open this page in Chrome to connect your trainer.', 'It works best on a laptop.']) : null;
 const LAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10H5zM2.5 19h19"/></svg>';
 const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
 const LOG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.600-5.900M4 4v4h4M12 8v4.500l3 1.800"/></svg>';
